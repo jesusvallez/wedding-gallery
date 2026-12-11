@@ -196,6 +196,7 @@ function initGallery() {
 		btn.addEventListener('click', () => {
 			if (chapterSheet && !chapterSheet.open) {
 				chapterSheet.showModal();
+				chapterSheet.focus({ preventScroll: true });
 			}
 		});
 	}
@@ -512,6 +513,7 @@ function initGallery() {
 		renderLightboxPhoto(index);
 		if (!dialog.open) {
 			dialog.showModal();
+			dialog.focus({ preventScroll: true });
 		}
 	}
 

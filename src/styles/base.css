@@ -58,6 +58,12 @@ button {
 	transition: none;
 }
 
+@media (hover: none) and (pointer: coarse) {
+	:focus-visible {
+		outline: none;
+	}
+}
+
 .sr-only {
 	position: absolute;
 	width: 1px;
