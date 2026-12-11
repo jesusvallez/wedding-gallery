@@ -2,6 +2,10 @@
 
 An editorial wedding photo gallery built with **Astro 7.5**. Designed with a minimalist museum-catalog aesthetic, continuous multi-chapter browsing, adaptive desktop/mobile navigation, and a full-screen white lightbox.
 
+## Preview
+
+![Editorial split hero](docs/screenshots/hero-desktop.webp)
+
 ## Features
 
 - **Full-bleed 50/50 editorial hero (`100svh`):** prominent event date, monumental `Cormorant Garamond` display title, and edge-to-edge cover photograph.
