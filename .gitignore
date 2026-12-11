@@ -11,7 +11,8 @@ assets/
 public/photos/
 src/data/gallery.json
 
-# Hallmark / QA artifacts
+# Page audit / QA artifacts
+.page-audit/
 .hallmark/
 images/screens/
 
