@@ -1,0 +1,44 @@
+---
+import type { HeroPhoto } from '../types/gallery';
+
+interface Props {
+	heroLines: string[];
+	dateISO: string;
+	dateLabel: string;
+	hero: HeroPhoto | null;
+}
+
+const { heroLines, dateISO, dateLabel, hero } = Astro.props;
+---
+
+<header id="inicio" class="hero" data-hero>
+	<div class="hero__content">
+		<div class="hero__meta">
+			<time class="hero__date" datetime={dateISO}>{dateLabel}</time>
+			<a class="hero__cta" href="#galeria">Ver galería</a>
+		</div>
+
+		<div class="hero__body">
+			<h1 class="hero__title">
+				{heroLines.map((line) => <span>{line}</span>)}
+			</h1>
+		</div>
+	</div>
+
+	{
+		hero && (
+			<div class="hero__media">
+				<img
+					class="hero__image"
+					src={hero.src}
+					alt={hero.alt}
+					width={hero.width}
+					height={hero.height}
+					loading="eager"
+					decoding="async"
+					fetchpriority="high"
+				/>
+			</div>
+		)
+	}
+</header>

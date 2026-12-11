@@ -1,0 +1,64 @@
+:root {
+	/* Palette (OKLCH — museum gallery white, soft stone, charcoal ink) */
+	--color-paper: oklch(99.6% 0.002 85);
+	--color-surface: oklch(96.8% 0.003 85);
+	--color-surface-alt: oklch(93.8% 0.003 85);
+	--color-ink: oklch(25.2% 0.004 85);
+	--color-muted: oklch(46.5% 0.005 85);
+	--color-border: oklch(25.2% 0.004 85 / 0.12);
+	--color-border-strong: oklch(25.2% 0.004 85 / 0.28);
+	--color-accent: oklch(25.2% 0.004 85);
+	--color-accent-ink: oklch(99.6% 0.002 85);
+	--color-accent-hover: oklch(34% 0.004 85);
+	--color-banner-scrim: oklch(16% 0.004 85 / 0.72);
+	--color-banner-scrim-soft: oklch(16% 0.004 85 / 0.24);
+	--color-tile-hover: oklch(18% 0.004 85 / 0.08);
+	--color-sheet-backdrop: oklch(18% 0.004 85 / 0.56);
+	--color-floating-pill: oklch(99.6% 0.002 85 / 0.88);
+	--color-shadow: oklch(18% 0.004 85 / 0.12);
+	--color-selection-bg: oklch(25.2% 0.004 85);
+	--color-selection-ink: oklch(99.6% 0.002 85);
+
+	/* Typography */
+	--font-display: 'Cormorant Garamond', Georgia, serif;
+	--font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+	/* Fluid Type Scale */
+	--text-hero: clamp(4.25rem, 10.8vw, 12.25rem);
+	--text-section: clamp(2.5rem, 5.2vw, 4.75rem);
+	--text-date: clamp(1.5rem, 2.2vw, 2.125rem);
+	--text-title: clamp(1.375rem, 1.8vw, 1.75rem);
+	--text-lead: clamp(1rem, 1.15vw, 1.125rem);
+	--text-body: 1rem;
+	--text-ui: 0.9375rem;
+	--text-caption: 0.875rem;
+
+	/* Spacing Scale */
+	--space-0: 0;
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.875rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--space-8: 3rem;
+	--space-10: 4rem;
+	--space-12: 5rem;
+	--space-16: 7.5rem;
+
+	/* Layout */
+	--container-max: 1520px;
+	--gutter: clamp(1rem, 3vw, 3rem);
+	--space-hero-x: clamp(1.75rem, 3.8vw, 4rem);
+	--radius-none: 0;
+	--radius-sm: 2px;
+	--radius-pill: 9999px;
+
+	/* Elevation & Motion */
+	--z-base: 1;
+	--z-sticky-nav: 40;
+	--z-dialog: 100;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--duration-fast: 150ms;
+	--duration-med: 260ms;
+}

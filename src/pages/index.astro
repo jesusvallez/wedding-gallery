@@ -1,0 +1,77 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import StickyNav from '../components/StickyNav.astro';
+import SceneGallery from '../components/SceneGallery.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { getGalleryConfig } from '../lib/gallery-config';
+import { loadGalleryManifest } from '../lib/load-gallery';
+
+const config = getGalleryConfig();
+const manifest = loadGalleryManifest();
+const hasPhotos = manifest.scenes.length > 0 && manifest.photos.length > 0;
+const initialScene = manifest.scenes[0];
+---
+
+<Layout
+	title={`${manifest.title}, Galería fotográfica`}
+	description={`Galería fotográfica de ${manifest.title} (${manifest.dateLabel}).`}
+>
+	{
+		hasPhotos && initialScene ? (
+			<>
+				<Hero
+					heroLines={config.heroLines}
+					dateISO={manifest.dateISO}
+					dateLabel={manifest.dateLabel}
+					hero={manifest.hero}
+				/>
+
+				<StickyNav
+					title={manifest.title}
+					dateISO={manifest.dateISO}
+					dateLabel={manifest.dateLabel}
+					scenes={manifest.scenes}
+					initialScene={initialScene.slug}
+				/>
+
+				<SceneGallery scenes={manifest.scenes} photos={manifest.photos} />
+
+				<footer class="site-footer">
+					<div class="container site-footer__inner">
+						<div class="site-footer__meta">
+							<p class="site-footer__title">{manifest.title}</p>
+							<time class="site-footer__note" datetime={manifest.dateISO}>
+								{manifest.dateLabel}
+							</time>
+						</div>
+
+						<div class="site-footer__links">
+							<a class="site-footer__link" href="#inicio">Volver arriba</a>
+						</div>
+					</div>
+				</footer>
+
+				<Lightbox />
+
+				<script>
+					import '../scripts/gallery-client.ts';
+				</script>
+			</>
+		) : (
+			<main class="empty-state">
+				<div class="container empty-state__inner">
+					<time class="hero__date" datetime={manifest.dateISO}>
+						{manifest.dateLabel}
+					</time>
+					<h1 class="empty-state__title">{manifest.title}</h1>
+					<p class="empty-state__text">
+						Aún no hay fotografías preparadas en esta instancia. Coloca las carpetas de
+						imágenes en <code>assets/photos/</code> y ejecuta{' '}
+						<code>pnpm run prepare:photos</code> para generar la galería.
+					</p>
+				</div>
+			</main>
+		)
+	}
+</Layout>

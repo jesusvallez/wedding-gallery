@@ -1,0 +1,11 @@
+# Supply-chain security & version pinning
+minimumReleaseAge: 10080 # 7 days in minutes (7 * 24 * 60)
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+strictDepBuilds: true
+savePrefix: ''
+
+# Only allow build/lifecycle scripts for explicitly approved packages
+allowBuilds:
+  esbuild: true
+  sharp: true

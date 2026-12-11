@@ -1,0 +1,100 @@
+---
+import type { PhotoItem, SceneMeta } from '../types/gallery';
+
+interface Props {
+	scenes: SceneMeta[];
+	photos: PhotoItem[];
+}
+
+const { scenes, photos } = Astro.props;
+
+const photosByScene = new Map<string, PhotoItem[]>();
+for (const scene of scenes) {
+	photosByScene.set(scene.slug, []);
+}
+for (const photo of photos) {
+	photosByScene.get(photo.scene)?.push(photo);
+}
+
+function isFeaturedTile(photo: PhotoItem, index: number): boolean {
+	return photo.orientation === 'landscape' && index > 0 && index % 6 === 2;
+}
+
+const clientPayload = JSON.stringify({
+	scenes,
+	photos,
+});
+---
+
+<main id="galeria" class="gallery-section">
+	<div class="container gallery-chapters">
+		{
+			scenes.map((scene, sceneIndex) => {
+				const scenePhotos = photosByScene.get(scene.slug) ?? [];
+				const initialLimit = sceneIndex === 0 ? 18 : 6;
+				const renderedPhotos = scenePhotos.slice(0, initialLimit);
+
+				return (
+					<section
+						id={scene.slug}
+						class="scene-chapter"
+						aria-labelledby={`heading-${scene.slug}`}
+						data-scene-chapter={scene.slug}
+					>
+						<div class="scene-banner">
+							<img
+								class="scene-banner__image"
+								src={scene.bannerSrc}
+								alt=""
+								width={scene.bannerWidth}
+								height={scene.bannerHeight}
+								loading={sceneIndex === 0 ? 'eager' : 'lazy'}
+								decoding="async"
+							/>
+							<div class="scene-banner__scrim" aria-hidden="true" />
+							<div class="scene-banner__content">
+								<h2 id={`heading-${scene.slug}`} class="scene-banner__title">
+									{scene.title}
+								</h2>
+								<p class="scene-banner__meta">{scene.count} fotografías</p>
+							</div>
+						</div>
+
+						<div class="mosaic-grid" data-scene-grid={scene.slug}>
+							{renderedPhotos.map((photo, index) => {
+								const featured = isFeaturedTile(photo, index);
+								return (
+									<button
+										type="button"
+										class="photo-tile"
+										data-photo-id={photo.id}
+										data-featured={featured ? 'true' : 'false'}
+										style={`aspect-ratio: ${photo.width} / ${photo.height};`}
+										aria-label={`Abrir fotografía ${photo.filename}`}
+									>
+										<img
+											class="photo-tile__img"
+											src={photo.gridSrc}
+											alt={`${scene.title}, fotografía ${index + 1}`}
+											width={photo.width}
+											height={photo.height}
+											loading={sceneIndex === 0 && index < 6 ? 'eager' : 'lazy'}
+											decoding="async"
+										/>
+										<span class="photo-tile__veil" aria-hidden="true" />
+									</button>
+								);
+							})}
+						</div>
+
+						{renderedPhotos.length < scenePhotos.length && (
+							<div class="scene-sentinel" data-scene-sentinel={scene.slug} aria-hidden="true" />
+						)}
+					</section>
+				);
+			})
+		}
+	</div>
+
+	<script is:inline id="gallery-data" type="application/json" set:html={clientPayload} />
+</main>

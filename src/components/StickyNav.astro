@@ -1,0 +1,144 @@
+---
+import type { SceneMeta } from '../types/gallery';
+
+interface Props {
+	title: string;
+	dateISO: string;
+	dateLabel: string;
+	scenes: SceneMeta[];
+	initialScene: string;
+}
+
+const { title, dateISO, dateLabel, scenes, initialScene } = Astro.props;
+const activeSceneObj = scenes.find((s) => s.slug === initialScene) ?? scenes[0];
+---
+
+<nav
+	class="sticky-nav"
+	aria-label="Capítulos de la galería"
+	data-sticky-nav
+	data-scrolled="false"
+	data-scroll-dir="up"
+>
+	<div class="container sticky-nav__inner">
+		<div class="sticky-nav__top">
+			<a class="sticky-nav__brand" href="#inicio">{title}</a>
+			<time class="sticky-nav__date" datetime={dateISO}>{dateLabel}</time>
+		</div>
+
+		<div class="sticky-nav__tabs-row">
+			<div class="scene-tabs">
+				{
+					scenes.map((scene) => {
+						const isActive = scene.slug === initialScene;
+						return (
+							<a
+								href={`#${scene.slug}`}
+								class="scene-tab"
+								aria-current={isActive ? 'location' : undefined}
+								aria-label={`${scene.title}, ${scene.count} fotografías`}
+								data-scene-link={scene.slug}
+							>
+								<span class="scene-tab__label">{scene.title}</span>
+								<span class="scene-tab__count" aria-hidden="true">{scene.count}</span>
+							</a>
+						);
+					})
+				}
+			</div>
+
+			<div class="mobile-nav-bar">
+				<button
+					type="button"
+					class="mobile-goto-btn"
+					aria-haspopup="dialog"
+					aria-controls="mobile-chapter-sheet"
+					data-open-chapter-sheet
+				>
+					<span>Ir a</span>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<polyline points="6 9 12 15 18 9"></polyline>
+					</svg>
+				</button>
+				<span class="mobile-current-chapter" data-mobile-current-chapter>{activeSceneObj?.title}</span>
+			</div>
+		</div>
+	</div>
+</nav>
+
+<div class="mobile-floating-bar" data-mobile-floating data-visible="false">
+	<button
+		type="button"
+		class="mobile-floating-pill"
+		aria-haspopup="dialog"
+		aria-controls="mobile-chapter-sheet"
+		data-open-chapter-sheet
+	>
+		<span>Ir a</span>
+		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<polyline points="6 9 12 15 18 9"></polyline>
+		</svg>
+	</button>
+</div>
+
+<dialog
+	id="mobile-chapter-sheet"
+	class="chapter-sheet"
+	aria-labelledby="chapter-sheet-title"
+	data-chapter-sheet
+>
+	<div class="chapter-sheet__panel">
+		<div class="chapter-sheet__header">
+			<h2 id="chapter-sheet-title" class="chapter-sheet__title">Ir a</h2>
+			<button
+				type="button"
+				class="chapter-sheet__close"
+				aria-label="Cerrar menú de capítulos"
+				data-close-chapter-sheet
+			>
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<line x1="18" y1="6" x2="6" y2="18"></line>
+					<line x1="6" y1="6" x2="18" y2="18"></line>
+				</svg>
+			</button>
+		</div>
+
+		<ul class="chapter-sheet__list">
+			{
+				scenes.map((scene) => {
+					const isActive = scene.slug === initialScene;
+					return (
+						<li>
+							<a
+								href={`#${scene.slug}`}
+								class="chapter-sheet__item"
+								aria-current={isActive ? 'location' : undefined}
+								aria-label={`${scene.title}, ${scene.count} fotografías`}
+								data-sheet-link={scene.slug}
+							>
+								<span class="chapter-sheet__item-main">
+									<svg
+										class="chapter-sheet__check"
+										width="18"
+										height="18"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.75"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<polyline points="20 6 9 17 4 12"></polyline>
+									</svg>
+									<span>{scene.title}</span>
+								</span>
+								<span class="scene-tab__count" aria-hidden="true">{scene.count}</span>
+							</a>
+						</li>
+					);
+				})
+			}
+		</ul>
+	</div>
+</dialog>

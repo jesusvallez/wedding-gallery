@@ -1,0 +1,15 @@
+name: wedding-gallery
+
+services:
+  gallery:
+    container_name: wedding-gallery
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GALLERY_TITLE: ${GALLERY_TITLE:-Wedding Gallery}
+        GALLERY_DATE: ${GALLERY_DATE:-}
+    image: wedding-gallery:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"

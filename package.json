@@ -1,0 +1,22 @@
+{
+  "name": "wedding-gallery",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "prepare:photos": "node scripts/prepare-photos.mjs"
+  },
+  "dependencies": {
+    "astro": "7.5.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.1.0",
+    "sharp": "0.35.6"
+  }
+}

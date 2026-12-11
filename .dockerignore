@@ -1,0 +1,16 @@
+node_modules
+.pnpm-store
+dist
+.astro
+.git
+.gitignore
+.hallmark
+.vscode
+.idea
+.DS_Store
+public/photos
+src/data/gallery.json
+images
+*.log
+README.md
+docker-compose.yml

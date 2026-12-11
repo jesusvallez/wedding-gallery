@@ -1,0 +1,78 @@
+---
+---
+
+<dialog id="gallery-lightbox" class="lightbox" aria-label="Visor de fotografía" data-lightbox>
+	<div class="lightbox__bar">
+		<div class="lightbox__file">
+			<span class="lightbox__filename" data-lightbox-filename></span>
+			<button
+				type="button"
+				class="lightbox__icon-btn"
+				aria-label="Copiar nombre de archivo"
+				data-lightbox-copy
+			>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+					<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+				</svg>
+			</button>
+			<span class="lightbox__copied" role="status" aria-live="polite" data-lightbox-copied></span>
+		</div>
+
+		<div class="lightbox__actions">
+			<a
+				class="lightbox__icon-btn lightbox__icon-btn--outline"
+				href="#"
+				download
+				aria-label="Descargar fotografía en alta calidad"
+				data-lightbox-download
+			>
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+					<polyline points="7 10 12 15 17 10"></polyline>
+					<line x1="12" y1="15" x2="12" y2="3"></line>
+				</svg>
+			</a>
+
+			<span class="lightbox__divider" aria-hidden="true"></span>
+
+			<button
+				type="button"
+				class="lightbox__icon-btn"
+				aria-label="Cerrar visor"
+				data-lightbox-close
+			>
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<line x1="18" y1="6" x2="6" y2="18"></line>
+					<line x1="6" y1="6" x2="18" y2="18"></line>
+				</svg>
+			</button>
+		</div>
+	</div>
+
+	<div class="lightbox__stage" data-lightbox-stage>
+		<button
+			type="button"
+			class="lightbox__nav lightbox__nav--prev"
+			aria-label="Fotografía anterior"
+			data-lightbox-prev
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<polyline points="15 18 9 12 15 6"></polyline>
+			</svg>
+		</button>
+
+		<div class="lightbox__media" data-lightbox-media></div>
+
+		<button
+			type="button"
+			class="lightbox__nav lightbox__nav--next"
+			aria-label="Fotografía siguiente"
+			data-lightbox-next
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<polyline points="9 18 15 12 9 6"></polyline>
+			</svg>
+		</button>
+	</div>
+</dialog>
