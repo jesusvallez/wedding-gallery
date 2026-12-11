@@ -440,9 +440,16 @@ function initGallery() {
 		window.history.replaceState({}, '', url);
 	}
 
+	const loadedFullUrls = new Set<string>();
+	let lightboxRenderToken = 0;
+
 	function preloadImage(src: string) {
+		if (loadedFullUrls.has(src)) return;
 		const img = new Image();
 		img.decoding = 'async';
+		img.onload = () => {
+			loadedFullUrls.add(src);
+		};
 		img.src = src;
 	}
 
@@ -450,6 +457,7 @@ function initGallery() {
 		if (!photos.length || !lbMedia) return;
 		const wrappedIndex = ((index % photos.length) + photos.length) % photos.length;
 		activePhotoIndex = wrappedIndex;
+		const token = ++lightboxRenderToken;
 		const photo = photos[wrappedIndex];
 		const sceneTitle = sceneMap.get(photo.scene)?.title ?? '';
 
@@ -460,10 +468,25 @@ function initGallery() {
 			lbImg.decoding = 'async';
 			lbMedia.replaceChildren(lbImg);
 		}
-		lbImg.src = photo.fullSrc;
 		lbImg.alt = `${sceneTitle}, ${photo.filename}`;
 		lbImg.width = photo.width;
 		lbImg.height = photo.height;
+
+		if (loadedFullUrls.has(photo.fullSrc)) {
+			lbImg.src = photo.fullSrc;
+		} else {
+			// Show grid thumbnail immediately so rapid taps feel instant, then upgrade to full resolution
+			lbImg.src = photo.gridSrc;
+			const fullImg = new Image();
+			fullImg.decoding = 'async';
+			fullImg.onload = () => {
+				loadedFullUrls.add(photo.fullSrc);
+				if (token === lightboxRenderToken && lbImg) {
+					lbImg.src = photo.fullSrc;
+				}
+			};
+			fullImg.src = photo.fullSrc;
+		}
 
 		if (lbFilename) {
 			lbFilename.textContent = photo.filename;
@@ -478,10 +501,10 @@ function initGallery() {
 
 		syncUrl(photo.num);
 
-		const nextPhoto = photos[(wrappedIndex + 1) % photos.length];
-		const prevPhoto = photos[(wrappedIndex - 1 + photos.length) % photos.length];
-		if (nextPhoto) preloadImage(nextPhoto.fullSrc);
-		if (prevPhoto) preloadImage(prevPhoto.fullSrc);
+		for (const offset of [1, -1, 2, -2]) {
+			const neighbor = photos[(wrappedIndex + offset + photos.length) % photos.length];
+			if (neighbor) preloadImage(neighbor.fullSrc);
+		}
 	}
 
 	function openLightboxByIndex(index: number) {
@@ -547,20 +570,34 @@ function initGallery() {
 	});
 
 	let touchStartX = 0;
+	let touchStartY = 0;
+	let trackSwipe = false;
+
 	lbStage?.addEventListener(
 		'touchstart',
 		(event) => {
-			touchStartX = event.changedTouches[0]?.clientX ?? 0;
+			const target = event.target as HTMLElement | null;
+			if (event.touches.length !== 1 || target?.closest('button, a')) {
+				trackSwipe = false;
+				return;
+			}
+			trackSwipe = true;
+			touchStartX = event.touches[0]?.clientX ?? 0;
+			touchStartY = event.touches[0]?.clientY ?? 0;
 		},
 		{ passive: true }
 	);
 	lbStage?.addEventListener(
 		'touchend',
 		(event) => {
+			if (!trackSwipe) return;
+			trackSwipe = false;
 			const endX = event.changedTouches[0]?.clientX ?? 0;
-			const delta = endX - touchStartX;
-			if (Math.abs(delta) > 48) {
-				renderLightboxPhoto(delta < 0 ? activePhotoIndex + 1 : activePhotoIndex - 1);
+			const endY = event.changedTouches[0]?.clientY ?? 0;
+			const deltaX = endX - touchStartX;
+			const deltaY = endY - touchStartY;
+			if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+				renderLightboxPhoto(deltaX < 0 ? activePhotoIndex + 1 : activePhotoIndex - 1);
 			}
 		},
 		{ passive: true }

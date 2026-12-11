@@ -515,6 +515,8 @@
   background-color: var(--color-paper);
   color: var(--color-ink);
   z-index: var(--z-dialog);
+  touch-action: manipulation;
+  overscroll-behavior: contain;
 }
 
 .lightbox::backdrop {
@@ -576,8 +578,18 @@
   color: var(--color-ink);
   background-color: transparent;
   text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
+}
+
+.lightbox__icon-btn svg,
+.lightbox__nav svg {
+  pointer-events: none;
 }
 
 .lightbox__icon-btn:hover {
@@ -609,6 +621,7 @@
   padding: var(--space-6) var(--space-12);
   min-height: 0;
   overflow: hidden;
+  touch-action: manipulation;
 }
 
 .lightbox__media {
@@ -627,11 +640,14 @@
   height: auto;
   object-fit: contain;
   background-color: var(--color-surface);
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .lightbox__nav {
   position: absolute;
   top: 50%;
+  z-index: 2;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
@@ -643,12 +659,19 @@
   color: var(--color-ink);
   border: 1px solid var(--color-border);
   box-shadow: 0 4px 16px var(--color-shadow);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out);
 }
 
-.lightbox__nav:hover {
-  background-color: var(--color-surface);
+@media (hover: hover) {
+  .lightbox__nav:hover {
+    background-color: var(--color-surface);
+  }
 }
 
 .lightbox__nav:active {
@@ -882,6 +905,11 @@
 
   .lightbox__stage {
     padding: var(--space-4);
+  }
+
+  .lightbox__nav {
+    width: 48px;
+    height: 48px;
   }
 
   .lightbox__nav--prev {
