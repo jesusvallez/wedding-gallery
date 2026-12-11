@@ -16,8 +16,33 @@ for (const photo of photos) {
 	photosByScene.get(photo.scene)?.push(photo);
 }
 
-function isFeaturedTile(photo: PhotoItem, index: number): boolean {
-	return photo.orientation === 'landscape' && index > 0 && index % 6 === 2;
+const DESKTOP_COLS = 3;
+const DEFAULT_GAP_RATIO = 0.032;
+
+function distributeIntoColumns(
+	items: { photo: PhotoItem; index: number }[],
+	colCount: number,
+	gapRatio = DEFAULT_GAP_RATIO
+) {
+	const columns: { photo: PhotoItem; index: number }[][] = Array.from(
+		{ length: colCount },
+		() => []
+	);
+	const heights = new Array<number>(colCount).fill(0);
+
+	for (const item of items) {
+		let shortest = 0;
+		for (let c = 1; c < colCount; c++) {
+			if (heights[c] < heights[shortest]) {
+				shortest = c;
+			}
+		}
+		columns[shortest].push(item);
+		const ratio = item.photo.width > 0 ? item.photo.height / item.photo.width : 1;
+		heights[shortest] += ratio + gapRatio;
+	}
+
+	return columns;
 }
 
 const clientPayload = JSON.stringify({
@@ -32,7 +57,10 @@ const clientPayload = JSON.stringify({
 			scenes.map((scene, sceneIndex) => {
 				const scenePhotos = photosByScene.get(scene.slug) ?? [];
 				const initialLimit = sceneIndex === 0 ? 18 : 6;
-				const renderedPhotos = scenePhotos.slice(0, initialLimit);
+				const renderedPhotos = scenePhotos
+					.slice(0, initialLimit)
+					.map((photo, index) => ({ photo, index }));
+				const columns = distributeIntoColumns(renderedPhotos, DESKTOP_COLS);
 
 				return (
 					<section
@@ -60,31 +88,36 @@ const clientPayload = JSON.stringify({
 							</div>
 						</div>
 
-						<div class="mosaic-grid" data-scene-grid={scene.slug}>
-							{renderedPhotos.map((photo, index) => {
-								const featured = isFeaturedTile(photo, index);
-								return (
-									<button
-										type="button"
-										class="photo-tile"
-										data-photo-id={photo.id}
-										data-featured={featured ? 'true' : 'false'}
-										style={`aspect-ratio: ${photo.width} / ${photo.height};`}
-										aria-label={`Abrir fotografía ${photo.filename}`}
-									>
-										<img
-											class="photo-tile__img"
-											src={photo.gridSrc}
-											alt={`${scene.title}, fotografía ${index + 1}`}
-											width={photo.width}
-											height={photo.height}
-											loading={sceneIndex === 0 && index < 6 ? 'eager' : 'lazy'}
-											decoding="async"
-										/>
-										<span class="photo-tile__veil" aria-hidden="true" />
-									</button>
-								);
-							})}
+						<div class="mosaic-grid" data-scene-grid={scene.slug} data-cols={String(DESKTOP_COLS)}>
+							{columns.map((col) => (
+								<div class="mosaic-col" data-mosaic-col>
+									{col.map(({ photo, index }) => {
+										const ratio = photo.width > 0 ? photo.height / photo.width : 1;
+										return (
+											<button
+												type="button"
+												class="photo-tile"
+												data-photo-id={photo.id}
+												data-photo-index={index}
+												data-photo-ratio={ratio.toFixed(6)}
+												style={`aspect-ratio: ${photo.width} / ${photo.height};`}
+												aria-label={`Abrir fotografía ${photo.filename}`}
+											>
+												<img
+													class="photo-tile__img"
+													src={photo.gridSrc}
+													alt={`${scene.title}, fotografía ${index + 1}`}
+													width={photo.width}
+													height={photo.height}
+													loading={sceneIndex === 0 && index < 6 ? 'eager' : 'lazy'}
+													decoding="async"
+												/>
+												<span class="photo-tile__veil" aria-hidden="true" />
+											</button>
+										);
+									})}
+								</div>
+							))}
 						</div>
 
 						{renderedPhotos.length < scenePhotos.length && (

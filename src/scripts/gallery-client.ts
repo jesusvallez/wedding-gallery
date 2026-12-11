@@ -6,17 +6,25 @@ interface ClientPayload {
 }
 
 const BATCH_SIZE = 30;
+const MASONRY_BREAKPOINT = '(max-width: 1024px)';
+const DEFAULT_GAP_RATIO = 0.032;
 
-function isFeaturedTile(photo: PhotoItem, index: number): boolean {
-	return photo.orientation === 'landscape' && index > 0 && index % 6 === 2;
+interface SceneMasonryState {
+	grid: HTMLElement;
+	cols: HTMLElement[];
+	heights: number[];
+	colCount: number;
+	renderedCount: number;
 }
 
 function createTileElement(photo: PhotoItem, index: number, sceneTitle: string): HTMLButtonElement {
 	const btn = document.createElement('button');
+	const ratio = photo.width > 0 ? photo.height / photo.width : 1;
 	btn.type = 'button';
 	btn.className = 'photo-tile';
 	btn.dataset.photoId = photo.id;
-	btn.dataset.featured = isFeaturedTile(photo, index) ? 'true' : 'false';
+	btn.dataset.photoIndex = String(index);
+	btn.dataset.photoRatio = ratio.toFixed(6);
 	btn.style.aspectRatio = `${photo.width} / ${photo.height}`;
 	btn.setAttribute('aria-label', `Abrir fotografía ${photo.filename}`);
 
@@ -35,6 +43,28 @@ function createTileElement(photo: PhotoItem, index: number, sceneTitle: string):
 
 	btn.append(img, veil);
 	return btn;
+}
+
+function getColumnCount(mq: MediaQueryList): number {
+	return mq.matches ? 2 : 3;
+}
+
+function getGapRatio(grid: HTMLElement, colCount: number): number {
+	const width = grid.clientWidth;
+	if (!width || colCount <= 0) return DEFAULT_GAP_RATIO;
+	const gapPx = Number.parseFloat(getComputedStyle(grid).columnGap) || 14;
+	const colWidth = (width - gapPx * (colCount - 1)) / colCount;
+	return colWidth > 0 ? gapPx / colWidth : DEFAULT_GAP_RATIO;
+}
+
+function getShortestColumnIndex(heights: number[]): number {
+	let shortest = 0;
+	for (let i = 1; i < heights.length; i++) {
+		if (heights[i] < heights[shortest]) {
+			shortest = i;
+		}
+	}
+	return shortest;
 }
 
 function initGallery() {
@@ -254,32 +284,124 @@ function initGallery() {
 		});
 	}
 
-	// Progressive loading per chapter so continuous scrolling stays fast across 1,065 photos
-	const renderedByScene = new Map<string, number>();
-	for (const scene of scenes) {
-		const grid = document.querySelector<HTMLElement>(`[data-scene-grid="${scene.slug}"]`);
-		renderedByScene.set(scene.slug, grid ? grid.children.length : 0);
+	// True shortest-column masonry + progressive loading across 1,065 photos
+	const masonryMediaQuery = window.matchMedia(MASONRY_BREAKPOINT);
+	const masonryByScene = new Map<string, SceneMasonryState>();
+
+	function buildMasonryState(grid: HTMLElement, targetCols: number): SceneMasonryState {
+		const gapRatio = getGapRatio(grid, targetCols);
+		const existingCols = Array.from(grid.querySelectorAll<HTMLElement>(':scope > [data-mosaic-col]'));
+		const existingTiles = Array.from(grid.querySelectorAll<HTMLButtonElement>('.photo-tile'));
+
+		if (existingCols.length === targetCols && grid.dataset.cols === String(targetCols)) {
+			const heights = existingCols.map((col) => {
+				let sum = 0;
+				for (const tile of col.querySelectorAll<HTMLElement>('.photo-tile')) {
+					const ratio = Number.parseFloat(tile.dataset.photoRatio ?? '1') || 1;
+					sum += ratio + gapRatio;
+				}
+				return sum;
+			});
+			return {
+				grid,
+				cols: existingCols,
+				heights,
+				colCount: targetCols,
+				renderedCount: existingTiles.length,
+			};
+		}
+
+		existingTiles.sort(
+			(a, b) =>
+				(Number.parseInt(a.dataset.photoIndex ?? '0', 10) || 0) -
+				(Number.parseInt(b.dataset.photoIndex ?? '0', 10) || 0)
+		);
+
+		const cols: HTMLElement[] = [];
+		const fragments: DocumentFragment[] = [];
+		const heights = new Array<number>(targetCols).fill(0);
+
+		for (let c = 0; c < targetCols; c++) {
+			const col = document.createElement('div');
+			col.className = 'mosaic-col';
+			col.dataset.mosaicCol = '';
+			cols.push(col);
+			fragments.push(document.createDocumentFragment());
+		}
+
+		for (const tile of existingTiles) {
+			const shortest = getShortestColumnIndex(heights);
+			const ratio = Number.parseFloat(tile.dataset.photoRatio ?? '1') || 1;
+			fragments[shortest].appendChild(tile);
+			heights[shortest] += ratio + gapRatio;
+		}
+
+		for (let c = 0; c < targetCols; c++) {
+			cols[c].appendChild(fragments[c]);
+		}
+
+		grid.dataset.cols = String(targetCols);
+		grid.replaceChildren(...cols);
+
+		return {
+			grid,
+			cols,
+			heights,
+			colCount: targetCols,
+			renderedCount: existingTiles.length,
+		};
 	}
 
+	const initialCols = getColumnCount(masonryMediaQuery);
+	for (const scene of scenes) {
+		const grid = document.querySelector<HTMLElement>(`[data-scene-grid="${scene.slug}"]`);
+		if (!grid) continue;
+		masonryByScene.set(scene.slug, buildMasonryState(grid, initialCols));
+	}
+
+	masonryMediaQuery.addEventListener('change', () => {
+		const nextCols = getColumnCount(masonryMediaQuery);
+		for (const [slug, state] of masonryByScene) {
+			if (state.colCount !== nextCols) {
+				masonryByScene.set(slug, buildMasonryState(state.grid, nextCols));
+			}
+		}
+	});
+
 	function appendBatchForScene(slug: string) {
-		const grid = document.querySelector<HTMLElement>(`[data-scene-grid="${slug}"]`);
+		const state = masonryByScene.get(slug);
 		const scenePhotos = photosByScene.get(slug) ?? [];
 		const sceneTitle = sceneMap.get(slug)?.title ?? '';
-		const current = renderedByScene.get(slug) ?? 0;
+		const current = state?.renderedCount ?? 0;
 
-		if (!grid || current >= scenePhotos.length) {
+		if (!state || current >= scenePhotos.length) {
 			const sentinel = document.querySelector<HTMLElement>(`[data-scene-sentinel="${slug}"]`);
 			sentinel?.remove();
 			return;
 		}
 
 		const end = Math.min(current + BATCH_SIZE, scenePhotos.length);
-		const frag = document.createDocumentFragment();
+		const gapRatio = getGapRatio(state.grid, state.colCount);
+		const fragments = Array.from({ length: state.colCount }, () =>
+			document.createDocumentFragment()
+		);
+
 		for (let i = current; i < end; i++) {
-			frag.appendChild(createTileElement(scenePhotos[i], i, sceneTitle));
+			const photo = scenePhotos[i];
+			const tile = createTileElement(photo, i, sceneTitle);
+			const shortest = getShortestColumnIndex(state.heights);
+			const ratio = photo.width > 0 ? photo.height / photo.width : 1;
+			fragments[shortest].appendChild(tile);
+			state.heights[shortest] += ratio + gapRatio;
 		}
-		grid.appendChild(frag);
-		renderedByScene.set(slug, end);
+
+		for (let c = 0; c < state.colCount; c++) {
+			if (fragments[c].childNodes.length) {
+				state.cols[c].appendChild(fragments[c]);
+			}
+		}
+
+		state.renderedCount = end;
 
 		if (end >= scenePhotos.length) {
 			const sentinel = document.querySelector<HTMLElement>(`[data-scene-sentinel="${slug}"]`);
