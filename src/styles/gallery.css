@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · theme: custom · idea: "An editorial wedding gallery designed as an exhibition catalog where photography is the sole focus" · vibe: "editorial, serene, museum white, timeless" · paper: oklch(99.6% 0.002 85) · accent: oklch(25.2% 0.004 85) · display: Cormorant Garamond · body: Plus Jakarta Sans · hero: "Full-bleed 50/50 editorial split in 100svh with display title and edge-to-edge cover photo" · nav: "Two-state white sticky bar with chapter links and mobile floating jump pill" · footer: "Minimal editorial footer with date and back-to-top link" · posture: neutral · axes: light/roman-serif/neutral · job: explore · surface: absolute */
+/* Hallmark · v2.0.0 · theme: custom · idea: "An editorial wedding gallery designed as an exhibition catalog where photography is the sole focus" · vibe: "editorial, serene, museum white, timeless" · paper: oklch(99.6% 0.002 85) · accent: oklch(52% 0.045 75) · display: Cormorant Garamond · body: Plus Jakarta Sans · hero: "Full-bleed 50/50 editorial split in 100svh with display title and edge-to-edge cover photo" · nav: "Two-state white sticky bar with chapter links and mobile floating jump pill" · footer: "Minimal editorial footer with date and back-to-top link" · posture: neutral · axes: light/roman-serif/neutral · job: explore · surface: absolute */
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, stripped secondary controls and ornaments so photography and typography breathe cleanly */
 /* Hallmark · waive 83 · gallery of the user's own wedding photographs · this application is an editorial photo gallery where photographs are the primary content */
 
@@ -29,7 +29,12 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: var(--space-8) var(--space-hero-x);
+  padding-block: var(--space-8);
+  padding-inline-start: max(
+    var(--space-hero-x),
+    calc((100vw - var(--container-max)) / 2 + var(--gutter))
+  );
+  padding-inline-end: var(--space-hero-x);
   min-width: 0;
 }
 
@@ -808,6 +813,7 @@
   .hero__content {
     gap: var(--space-8);
     padding-block: var(--space-6);
+    padding-inline: var(--space-hero-x);
   }
 
   .hero__media {

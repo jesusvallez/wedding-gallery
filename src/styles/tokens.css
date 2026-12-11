@@ -7,9 +7,9 @@
 	--color-muted: oklch(46.5% 0.005 85);
 	--color-border: oklch(25.2% 0.004 85 / 0.12);
 	--color-border-strong: oklch(25.2% 0.004 85 / 0.28);
-	--color-accent: oklch(25.2% 0.004 85);
+	--color-accent: oklch(52% 0.045 75);
 	--color-accent-ink: oklch(99.6% 0.002 85);
-	--color-accent-hover: oklch(34% 0.004 85);
+	--color-accent-hover: oklch(44% 0.045 75);
 	--color-banner-scrim: oklch(16% 0.004 85 / 0.72);
 	--color-banner-scrim-soft: oklch(16% 0.004 85 / 0.24);
 	--color-tile-hover: oklch(18% 0.004 85 / 0.08);
