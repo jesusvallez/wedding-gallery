@@ -1,0 +1,2573 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Curador de Personas · Wedding Gallery (Local)</title>
+	<style>
+		:root {
+			--paper: #fdfdfb;
+			--surface: #f4f3ef;
+			--surface-alt: #eae8e2;
+			--ink: #22211f;
+			--muted: #67655f;
+			--border: rgba(34, 33, 31, 0.12);
+			--border-strong: rgba(34, 33, 31, 0.28);
+			--accent: #7a6855;
+			--danger: #a63d33;
+			--ok: #2d6a4f;
+			--radius: 8px;
+			--pill: 9999px;
+			--font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			font-family: var(--font);
+			background: var(--paper);
+			color: var(--ink);
+			line-height: 1.45;
+		}
+		body:has(dialog[open]) {
+			overflow: hidden;
+		}
+		button, input {
+			font: inherit;
+			color: inherit;
+		}
+		button {
+			cursor: pointer;
+			border: 1px solid var(--border-strong);
+			background: var(--paper);
+			border-radius: var(--pill);
+			padding: 7px 14px;
+			font-size: 13px;
+			font-weight: 500;
+			transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+		}
+		button:hover:not(:disabled) {
+			background: var(--surface);
+			border-color: var(--ink);
+		}
+		button:disabled {
+			opacity: 0.4;
+			cursor: not-allowed;
+		}
+		.btn-primary {
+			background: var(--ink);
+			border-color: var(--ink);
+			color: var(--paper);
+		}
+		.btn-primary:hover:not(:disabled) {
+			background: #3d3b37;
+			border-color: #3d3b37;
+		}
+		.btn-danger {
+			color: var(--danger);
+			border-color: rgba(166, 61, 51, 0.35);
+		}
+		.btn-danger:hover:not(:disabled) {
+			background: rgba(166, 61, 51, 0.08);
+			border-color: var(--danger);
+		}
+		.btn-sm {
+			padding: 5px 10px;
+			font-size: 12px;
+		}
+
+		/* Top bar */
+		.topbar {
+			position: sticky;
+			top: 0;
+			z-index: 30;
+			background: rgba(253, 253, 251, 0.94);
+			backdrop-filter: blur(10px);
+			border-bottom: 1px solid var(--border);
+			padding: 14px 24px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+		.topbar__left {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+			flex-wrap: wrap;
+		}
+		.topbar__title {
+			margin: 0;
+			font-size: 18px;
+			font-weight: 600;
+			letter-spacing: -0.01em;
+		}
+		.topbar__meta {
+			font-size: 12px;
+			color: var(--muted);
+			background: var(--surface);
+			padding: 4px 10px;
+			border-radius: var(--pill);
+			border: 1px solid var(--border);
+		}
+		.topbar__controls {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+		.topbar-toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			padding: 6px 12px;
+			border-radius: var(--pill);
+			border: 1px solid var(--border-strong);
+			background: var(--paper);
+			font-size: 12px;
+			font-weight: 500;
+			cursor: pointer;
+			user-select: none;
+		}
+		.topbar-toggle input {
+			accent-color: var(--ink);
+			margin: 0;
+		}
+		.search-input {
+			border: 1px solid var(--border-strong);
+			border-radius: var(--pill);
+			padding: 6px 14px;
+			font-size: 13px;
+			background: var(--paper);
+			width: 210px;
+		}
+
+		/* Tabs */
+		.tabs {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			padding: 12px 24px 0;
+			border-bottom: 1px solid var(--border);
+			background: var(--paper);
+		}
+		.tab {
+			border: 0;
+			border-radius: 0;
+			border-bottom: 2px solid transparent;
+			padding: 10px 14px;
+			background: transparent;
+			color: var(--muted);
+			font-size: 14px;
+		}
+		.tab:hover { background: transparent; color: var(--ink); }
+		.tab.is-active {
+			color: var(--ink);
+			font-weight: 600;
+			border-bottom-color: var(--ink);
+		}
+		.tab__count {
+			display: inline-block;
+			margin-left: 6px;
+			font-size: 11px;
+			padding: 1px 7px;
+			border-radius: var(--pill);
+			background: var(--surface);
+			border: 1px solid var(--border);
+			color: var(--muted);
+		}
+
+		main {
+			max-width: 1440px;
+			margin: 0 auto;
+			padding: 24px;
+			padding-bottom: 96px;
+		}
+
+		/* Suggestions */
+		.suggestions-list {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+			gap: 16px;
+		}
+		.suggestion-card {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			padding: 16px;
+			display: flex;
+			flex-direction: column;
+			gap: 14px;
+		}
+		.suggestion-card__pair {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			align-items: center;
+			gap: 12px;
+		}
+		.suggestion-side {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+			text-align: center;
+		}
+		.suggestion-side__avatar {
+			width: 84px;
+			height: 84px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			border: 2px solid var(--paper);
+			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+			cursor: pointer;
+		}
+		.suggestion-side__label {
+			font-size: 13px;
+			font-weight: 600;
+		}
+		.suggestion-side__count {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.suggestion-samples {
+			display: flex;
+			gap: 4px;
+			justify-content: center;
+		}
+		.suggestion-side__tools {
+			display: flex;
+			gap: 6px;
+			justify-content: center;
+			flex-wrap: wrap;
+			margin-top: 2px;
+		}
+		.suggestion-samples img {
+			width: 34px;
+			height: 34px;
+			border-radius: 6px;
+			object-fit: cover;
+			background: var(--surface-alt);
+		}
+		.suggestion-mid {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 4px;
+			color: var(--muted);
+			font-size: 12px;
+		}
+		.suggestion-sim {
+			font-weight: 700;
+			font-size: 13px;
+			color: var(--ink);
+			background: var(--paper);
+			padding: 3px 9px;
+			border-radius: var(--pill);
+			border: 1px solid var(--border);
+		}
+		.suggestion-card__actions {
+			display: flex;
+			justify-content: center;
+			gap: 10px;
+			padding-top: 8px;
+			border-top: 1px solid var(--border);
+		}
+
+		/* People grid */
+		.people-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+			gap: 16px;
+		}
+		.person-tile {
+			background: var(--surface);
+			border: 1.5px solid var(--border);
+			border-radius: var(--radius);
+			padding: 14px 10px 10px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+			position: relative;
+			transition: border-color 120ms ease, background 120ms ease;
+		}
+		.person-tile.is-selected {
+			border-color: var(--ink);
+			background: #eceae3;
+		}
+		.person-tile__check {
+			position: absolute;
+			top: 8px;
+			left: 8px;
+			width: 22px;
+			height: 22px;
+			border-radius: var(--pill);
+			border: 1.5px solid var(--border-strong);
+			background: var(--paper);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			padding: 0;
+			font-size: 12px;
+		}
+		.person-tile.is-selected .person-tile__check {
+			background: var(--ink);
+			border-color: var(--ink);
+			color: var(--paper);
+		}
+		.person-tile__avatar {
+			width: 88px;
+			height: 88px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			cursor: pointer;
+			background: var(--surface-alt);
+		}
+		.person-tile__name {
+			font-size: 13px;
+			font-weight: 600;
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.person-tile__meta {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.person-tile__actions {
+			display: flex;
+			gap: 6px;
+			width: 100%;
+			justify-content: center;
+			margin-top: 2px;
+		}
+
+		/* Selection floating bar */
+		.bulk-bar {
+			position: fixed;
+			left: 50%;
+			bottom: 20px;
+			transform: translateX(-50%);
+			z-index: 40;
+			background: var(--ink);
+			color: var(--paper);
+			padding: 10px 16px;
+			border-radius: var(--pill);
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+		}
+		.bulk-bar[hidden] { display: none; }
+		.bulk-bar button {
+			background: var(--paper);
+			color: var(--ink);
+			border-color: transparent;
+		}
+		.bulk-bar .bulk-bar__ghost {
+			background: transparent;
+			color: var(--paper);
+			border-color: rgba(255, 255, 255, 0.35);
+		}
+
+		/* Dialogs (Inspector & Move target picker) */
+		dialog {
+			padding: 0;
+			border: 0;
+			background: transparent;
+			max-width: 1080px;
+			width: calc(100vw - 32px);
+			max-height: 90vh;
+		}
+		dialog::backdrop {
+			background: rgba(20, 19, 17, 0.58);
+		}
+		.modal {
+			background: var(--paper);
+			border-radius: var(--radius);
+			border: 1px solid var(--border);
+			display: flex;
+			flex-direction: column;
+			max-height: 90vh;
+			overflow: hidden;
+		}
+		.modal__header {
+			padding: 16px 20px;
+			border-bottom: 1px solid var(--border);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			flex-wrap: wrap;
+		}
+		.modal__person {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+			flex-wrap: wrap;
+		}
+		.modal__avatar {
+			width: 60px;
+			height: 60px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			border: 1px solid var(--border);
+		}
+		.name-form {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.name-input {
+			border: 1px solid var(--border-strong);
+			border-radius: var(--pill);
+			padding: 6px 12px;
+			font-size: 14px;
+			width: 200px;
+		}
+		.modal__body {
+			padding: 20px;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			flex: 1 1 auto;
+		}
+
+		.faces-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+			gap: 16px;
+		}
+		.face-item {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+		}
+		.face-item.is-cover {
+			border-color: var(--ink);
+			box-shadow: 0 0 0 1px var(--ink);
+		}
+		.face-item__media {
+			position: relative;
+			background: #1a1918;
+			aspect-ratio: 4 / 3;
+			overflow: hidden;
+		}
+		.face-item__media.is-crop {
+			aspect-ratio: 1 / 1;
+		}
+		.face-item__img {
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+			display: block;
+		}
+		.face-item__media.is-crop .face-item__img {
+			object-fit: cover;
+		}
+		.face-item__box {
+			position: absolute;
+			border: 2px solid #ffe066;
+			box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+			pointer-events: none;
+			border-radius: 3px;
+		}
+		.face-landmark-dot {
+			position: absolute;
+			width: 6px;
+			height: 6px;
+			margin-left: -3px;
+			margin-top: -3px;
+			border-radius: 50%;
+			border: 1.5px solid rgba(0, 0, 0, 0.85);
+			pointer-events: none;
+			z-index: 2;
+		}
+		.face-landmark-dot--eye { background: #38e8ff; }
+		.face-landmark-dot--nose { background: #ffe066; }
+		.face-landmark-dot--mouth { background: #ff7a7a; }
+		.face-item__footer {
+			padding: 8px 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+		}
+		.face-item__caption {
+			font-size: 11px;
+			color: var(--muted);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.face-item__actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+
+		/* Move picker */
+		.picker-dialog {
+			max-width: 720px;
+		}
+		.picker-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+			gap: 10px;
+		}
+		.picker-card {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 6px;
+			padding: 10px 6px;
+			border-radius: var(--radius);
+			border: 1px solid var(--border);
+			background: var(--surface);
+			text-align: center;
+		}
+		.picker-card img {
+			width: 60px;
+			height: 60px;
+			border-radius: var(--pill);
+			object-fit: cover;
+		}
+		.picker-card span {
+			font-size: 11px;
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.empty {
+			padding: 48px 16px;
+			text-align: center;
+			color: var(--muted);
+		}
+		.toast {
+			position: fixed;
+			right: 20px;
+			bottom: 20px;
+			z-index: 60;
+			background: var(--ink);
+			color: var(--paper);
+			padding: 10px 16px;
+			border-radius: var(--pill);
+			font-size: 13px;
+			box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+		}
+		.toast[hidden] { display: none; }
+		.busy-indicator {
+			font-size: 12px;
+			color: var(--accent);
+			font-weight: 600;
+		}
+		.busy-indicator[hidden] { display: none; }
+
+		/* Blurred faces calibration & categorized view */
+		.blur-toolbar {
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			padding: 16px 20px;
+			margin-bottom: 20px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+		}
+		.blur-sliders {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 20px;
+		}
+		.slider-field {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			min-width: 210px;
+		}
+		.slider-field label {
+			font-size: 12px;
+			font-weight: 600;
+			display: flex;
+			justify-content: space-between;
+			gap: 8px;
+		}
+		.slider-field input[type="range"] {
+			width: 100%;
+			accent-color: var(--ink);
+		}
+		.blur-group {
+			margin-bottom: 28px;
+		}
+		.blur-group__header {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			margin-bottom: 12px;
+			padding-bottom: 8px;
+			border-bottom: 1px solid var(--border);
+		}
+		.blur-group__avatar {
+			width: 44px;
+			height: 44px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			border: 1px solid var(--border);
+		}
+		.blur-group__title {
+			margin: 0;
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.blur-group__meta {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.blur-badge {
+			display: inline-block;
+			font-size: 11px;
+			padding: 2px 7px;
+			border-radius: var(--pill);
+			background: var(--paper);
+			border: 1px solid var(--border);
+			color: var(--muted);
+		}
+		.blur-batch-bar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-bottom: 16px;
+			padding: 12px 16px;
+			background: var(--paper);
+			border: 1px solid var(--border-strong);
+			border-radius: var(--radius);
+		}
+		.blur-batch-bar__group {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px;
+		}
+		.blur-card__dismiss {
+			position: absolute;
+			top: 8px;
+			right: 8px;
+			z-index: 2;
+			width: 28px;
+			height: 28px;
+			padding: 0;
+			border-radius: var(--pill);
+			background: rgba(20, 19, 17, 0.72);
+			border: 1px solid rgba(255, 255, 255, 0.35);
+			color: #fff;
+			font-size: 16px;
+			line-height: 1;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+		}
+		.blur-card__dismiss:hover {
+			background: var(--danger);
+			border-color: var(--danger);
+			color: #fff;
+		}
+		.blur-match-row {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			padding: 6px 8px;
+			border-radius: 6px;
+			background: var(--paper);
+			border: 1px solid var(--border);
+			cursor: pointer;
+		}
+		.blur-match-row:hover {
+			border-color: var(--ink);
+		}
+		.blur-match-row__avatar {
+			width: 36px;
+			height: 36px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			flex-shrink: 0;
+			background: var(--surface-alt);
+		}
+		.blur-match-row__info {
+			min-width: 0;
+			flex: 1 1 auto;
+		}
+		.blur-match-row__name {
+			font-size: 12px;
+			font-weight: 600;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.blur-match-row__sim {
+			font-size: 11px;
+			color: var(--muted);
+		}
+		.blur-match-none {
+			font-size: 12px;
+			color: var(--muted);
+			padding: 6px 8px;
+			border-radius: 6px;
+			background: var(--paper);
+			border: 1px dashed var(--border);
+		}
+		.blur-group__header-actions {
+			margin-left: auto;
+			display: flex;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+		.pill-select {
+			appearance: none;
+			-webkit-appearance: none;
+			border: 1px solid var(--border-strong);
+			border-radius: var(--pill);
+			padding: 6px 32px 6px 14px;
+			min-height: 34px;
+			font-size: 12px;
+			font-weight: 500;
+			line-height: 1.2;
+			background-color: var(--paper);
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2322211f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: right 11px center;
+			background-size: 12px 12px;
+			color: var(--ink);
+			cursor: pointer;
+		}
+		.pill-select:hover {
+			border-color: var(--ink);
+			background-color: var(--surface);
+		}
+		.face-item__media--clickable {
+			cursor: zoom-in;
+		}
+		.face-item__media--clickable.is-crop {
+			cursor: zoom-out;
+		}
+		.face-item.is-staged-apply {
+			border-color: var(--ok);
+			box-shadow: 0 0 0 1.5px var(--ok);
+			background: #f3f9f5;
+		}
+		.face-item.is-staged-discard {
+			border-color: rgba(166, 61, 51, 0.45);
+			background: #faf4f3;
+		}
+		.face-item.is-staged-discard .face-item__media,
+		.face-item.is-staged-discard .blur-match-row,
+		.face-item.is-staged-discard .face-item__caption {
+			opacity: 0.36;
+			filter: grayscale(0.85);
+		}
+		.staged-ribbon {
+			position: absolute;
+			left: 8px;
+			top: 8px;
+			z-index: 2;
+			padding: 3px 9px;
+			border-radius: var(--pill);
+			font-size: 11px;
+			font-weight: 600;
+			color: #fff;
+			pointer-events: none;
+		}
+		.staged-ribbon--apply {
+			background: var(--ok);
+		}
+		.staged-ribbon--discard {
+			background: var(--danger);
+		}
+		.triage-bar {
+			position: fixed;
+			left: 50%;
+			bottom: 20px;
+			transform: translateX(-50%);
+			z-index: 45;
+			background: var(--ink);
+			color: var(--paper);
+			padding: 10px 16px;
+			border-radius: var(--pill);
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+			max-width: calc(100vw - 32px);
+			flex-wrap: wrap;
+		}
+		.triage-bar[hidden] { display: none; }
+		.triage-bar__summary {
+			font-size: 13px;
+			font-weight: 500;
+			white-space: nowrap;
+		}
+		.triage-bar__save {
+			background: var(--ok);
+			border-color: var(--ok);
+			color: #fff;
+			font-weight: 600;
+		}
+		.triage-bar__save:hover:not(:disabled) {
+			background: #23533d;
+			border-color: #23533d;
+			color: #fff;
+		}
+		.triage-bar__ghost {
+			background: transparent;
+			color: var(--paper);
+			border-color: rgba(255, 255, 255, 0.35);
+		}
+		.triage-bar__ghost:hover:not(:disabled) {
+			background: rgba(255, 255, 255, 0.12);
+			border-color: #fff;
+		}
+
+		/* People view bar & list mode */
+		.people-toolbar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			flex-wrap: wrap;
+			margin-bottom: 16px;
+		}
+		.people-toolbar__meta {
+			font-size: 13px;
+			color: var(--muted);
+		}
+		.segmented {
+			display: inline-flex;
+			background: var(--surface);
+			border: 1px solid var(--border-strong);
+			border-radius: var(--pill);
+			padding: 2px;
+			gap: 2px;
+		}
+		.segmented button {
+			border: 0;
+			background: transparent;
+			padding: 5px 14px;
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.segmented button.is-active {
+			background: var(--ink);
+			color: var(--paper);
+		}
+		.people-list {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+		.person-row {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 10px 14px;
+			background: var(--surface);
+			border: 1.5px solid var(--border);
+			border-radius: var(--radius);
+			flex-wrap: wrap;
+			transition: border-color 120ms ease, background 120ms ease;
+		}
+		.person-row.is-selected {
+			border-color: var(--ink);
+			background: #eceae3;
+		}
+		.person-row.is-dirty {
+			border-color: var(--ok);
+			background: #f3f9f5;
+		}
+		.person-row__check {
+			width: 22px;
+			height: 22px;
+			border-radius: var(--pill);
+			border: 1.5px solid var(--border-strong);
+			background: var(--paper);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			padding: 0;
+			font-size: 12px;
+			flex-shrink: 0;
+		}
+		.person-row.is-selected .person-row__check {
+			background: var(--ink);
+			border-color: var(--ink);
+			color: var(--paper);
+		}
+		.person-row__avatar {
+			width: 52px;
+			height: 52px;
+			border-radius: var(--pill);
+			object-fit: cover;
+			cursor: pointer;
+			flex-shrink: 0;
+			background: var(--surface-alt);
+		}
+		.person-row__meta {
+			min-width: 96px;
+		}
+		.person-row__id {
+			font-size: 13px;
+			font-weight: 600;
+		}
+		.person-row__count {
+			font-size: 12px;
+			color: var(--muted);
+		}
+		.person-row__samples {
+			display: flex;
+			gap: 4px;
+			flex-shrink: 0;
+		}
+		.person-row__samples img {
+			width: 36px;
+			height: 36px;
+			border-radius: 6px;
+			object-fit: cover;
+			background: var(--surface-alt);
+		}
+		.person-row__name-input {
+			flex: 1 1 200px;
+			min-width: 160px;
+			max-width: 320px;
+			border: 1px solid var(--border-strong);
+			border-radius: var(--pill);
+			padding: 7px 14px;
+			font-size: 13px;
+			background: var(--paper);
+		}
+		.person-row.is-dirty .person-row__name-input {
+			border-color: var(--ok);
+		}
+		.person-row__actions {
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			flex-wrap: wrap;
+		}
+
+		/* Blocking busy overlay (native top-layer dialog, covers modals too) */
+		dialog.busy-dialog {
+			width: fit-content;
+			max-width: min(420px, 90vw);
+			padding: 0;
+			margin: auto;
+			border: 0;
+			background: transparent;
+			overflow: visible;
+		}
+		.busy-dialog::backdrop {
+			background: rgba(20, 19, 17, 0.42);
+			backdrop-filter: blur(2.5px);
+		}
+		.busy-card {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+			padding: 16px 24px;
+			border-radius: var(--pill);
+			background: var(--ink);
+			color: var(--paper);
+			box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
+			font-size: 14px;
+			font-weight: 500;
+			white-space: nowrap;
+		}
+		.busy-spinner {
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			border: 2.5px solid rgba(255, 255, 255, 0.25);
+			border-top-color: #fff;
+			animation: busy-spin 680ms linear infinite;
+			flex-shrink: 0;
+		}
+		@keyframes busy-spin {
+			to { transform: rotate(360deg); }
+		}
+	</style>
+</head>
+<body>
+	<header class="topbar">
+		<div class="topbar__left">
+			<h1 class="topbar__title">Curador de Personas</h1>
+			<span class="topbar__meta" id="stats-meta">Cargando…</span>
+			<span class="busy-indicator" id="busy-indicator" hidden>Guardando…</span>
+		</div>
+		<div class="topbar__controls">
+			<label class="topbar-toggle" title="Mostrar u ocultar el recuadro amarillo sobre la cara detectada">
+				<input type="checkbox" id="toggle-face-box" checked />
+				<span>Recuadro cara</span>
+			</label>
+			<input type="search" id="search-input" class="search-input" placeholder="Buscar por nombre o ID…" />
+			<button type="button" id="undo-btn" disabled>Deshacer</button>
+		</div>
+	</header>
+
+	<nav class="tabs" role="tablist">
+		<button type="button" class="tab is-active" data-tab="suggestions">
+			Sugerencias de duplicados <span class="tab__count" id="count-suggestions">0</span>
+		</button>
+		<button type="button" class="tab" data-tab="people">
+			Todas las personas <span class="tab__count" id="count-people">0</span>
+		</button>
+		<button type="button" class="tab" data-tab="hidden">
+			Ocultas <span class="tab__count" id="count-hidden">0</span>
+		</button>
+		<button type="button" class="tab" data-tab="blurred">
+			Desenfocadas <span class="tab__count" id="count-blurred">0</span>
+		</button>
+	</nav>
+
+	<main id="app-root"></main>
+
+	<div class="bulk-bar" id="bulk-bar" hidden>
+		<span id="bulk-count">0 seleccionadas</span>
+		<button type="button" id="bulk-merge-btn">Fusionar</button>
+		<button type="button" id="bulk-hide-btn">Ocultar</button>
+		<button type="button" class="bulk-bar__ghost" id="bulk-clear-btn">Cancelar</button>
+	</div>
+
+	<div class="triage-bar" id="triage-bar" hidden>
+		<span class="triage-bar__summary" id="triage-summary"></span>
+		<button type="button" class="triage-bar__save" id="triage-commit-btn">Guardar cambios</button>
+		<button type="button" class="triage-bar__ghost" id="triage-clear-btn">Limpiar borrador</button>
+	</div>
+
+	<div class="triage-bar" id="names-bar" hidden>
+		<span class="triage-bar__summary" id="names-summary"></span>
+		<button type="button" class="triage-bar__save" id="names-commit-btn">Guardar nombres</button>
+		<button type="button" class="triage-bar__ghost" id="names-clear-btn">Descartar</button>
+	</div>
+
+	<dialog id="inspector-dialog">
+		<div class="modal">
+			<div class="modal__header">
+				<div class="modal__person">
+					<img id="insp-avatar" class="modal__avatar" src="" alt="" />
+					<div>
+						<div class="name-form">
+							<input type="text" id="insp-name-input" class="name-input" placeholder="Nombre (opcional)" />
+							<button type="button" class="btn-sm btn-primary" id="insp-save-name">Guardar</button>
+						</div>
+						<div id="insp-meta" style="font-size:12px;color:var(--muted);margin-top:4px;"></div>
+					</div>
+				</div>
+				<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+					<label class="topbar-toggle" title="Mostrar u ocultar el recuadro amarillo sobre la cara detectada">
+						<input type="checkbox" id="insp-toggle-face-box" checked />
+						<span>Recuadro cara</span>
+					</label>
+					<button type="button" class="btn-sm btn-primary" id="insp-merge-btn">Fusionar grupo con…</button>
+					<button type="button" class="btn-sm" id="insp-toggle-view">Ver recortes</button>
+					<button type="button" class="btn-sm btn-danger" id="insp-hide-btn">Ocultar persona</button>
+					<button type="button" class="btn-sm" id="insp-close-btn">Cerrar</button>
+				</div>
+			</div>
+			<div class="modal__body">
+				<div class="faces-grid" id="insp-faces-grid"></div>
+			</div>
+		</div>
+	</dialog>
+
+	<dialog id="picker-dialog" class="picker-dialog">
+		<div class="modal">
+			<div class="modal__header">
+				<strong id="picker-title">Mover foto a otra persona</strong>
+				<div style="display:flex;gap:8px;align-items:center;">
+					<input type="search" id="picker-search" class="search-input" placeholder="Filtrar persona…" />
+					<button type="button" class="btn-sm" id="picker-close-btn">Cancelar</button>
+				</div>
+			</div>
+			<div class="modal__body">
+				<div class="picker-grid" id="picker-grid"></div>
+			</div>
+		</div>
+	</dialog>
+
+	<dialog id="busy-dialog" class="busy-dialog" aria-live="assertive" aria-busy="true">
+		<div class="busy-card">
+			<span class="busy-spinner" aria-hidden="true"></span>
+			<span id="busy-message">Procesando…</span>
+		</div>
+	</dialog>
+
+	<div class="toast" id="toast" hidden></div>
+
+	<script>
+		let state = null;
+		let activeTab = 'suggestions';
+		let searchQuery = '';
+		const selectedAnchors = new Set();
+		let inspectedAnchor = null;
+		let showCropOnly = false;
+		let showFaceBox = true;
+		let peopleViewMode = 'grid'; // 'grid' | 'list'
+		const pendingNames = new Map(); // anchorKey -> draft name string
+		let blurGroupByPerson = true;
+		let blurShowCropOnly = false;
+		let blurFilterMode = 'all'; // 'all' | 'matched' | 'unmatched'
+		let blurPageSize = 30;
+		let blurPage = 0;
+		let blurAutoStage = true;
+		const pendingTriage = new Map(); // faceKey -> { type: 'apply', targetAnchorKey } | { type: 'discard' }
+		const manuallySkipped = new Set(); // faceKeys explicitly unmarked by user when blurAutoStage is on
+		const zoomedFaceKeys = new Set(); // per-card quick zoom toggle
+		let pendingMoveFaceKey = null;
+		let pendingPickerExcludeAnchor = null;
+		let pendingMoveMode = 'move'; // 'move' | 'keep-blurred' | 'merge-cluster'
+		let isBusy = false;
+		let toastTimer = null;
+
+		const ACTION_LABELS = {
+			'/api/state': 'Cargando personas…',
+			'/api/merge': 'Fusionando personas…',
+			'/api/not-same': 'Guardando separación…',
+			'/api/hide': 'Ocultando persona…',
+			'/api/unhide': 'Restaurando persona…',
+			'/api/cover': 'Actualizando portada…',
+			'/api/move-face': 'Moviendo fotografía…',
+			'/api/rename': 'Guardando nombre…',
+			'/api/rename-batch': 'Guardando nombres…',
+			'/api/filters': 'Recalculando umbrales…',
+			'/api/commit-blurred-triage': 'Guardando cambios del lote…',
+			'/api/keep-blurred': 'Aplicando cara…',
+			'/api/keep-blurred-batch': 'Aplicando lote de caras…',
+			'/api/discard-blurred': 'Descartando caras…',
+			'/api/undo': 'Deshaciendo última acción…',
+		};
+
+		const root = document.getElementById('app-root');
+		const statsMeta = document.getElementById('stats-meta');
+		const busyEl = document.getElementById('busy-indicator');
+		const undoBtn = document.getElementById('undo-btn');
+		const toggleFaceBoxEl = document.getElementById('toggle-face-box');
+		const searchInput = document.getElementById('search-input');
+		const bulkBar = document.getElementById('bulk-bar');
+		const bulkCount = document.getElementById('bulk-count');
+		const bulkMergeBtn = document.getElementById('bulk-merge-btn');
+		const bulkHideBtn = document.getElementById('bulk-hide-btn');
+		const bulkClearBtn = document.getElementById('bulk-clear-btn');
+		const triageBar = document.getElementById('triage-bar');
+		const triageSummary = document.getElementById('triage-summary');
+		const triageCommitBtn = document.getElementById('triage-commit-btn');
+		const triageClearBtn = document.getElementById('triage-clear-btn');
+		const namesBar = document.getElementById('names-bar');
+		const namesSummary = document.getElementById('names-summary');
+		const namesCommitBtn = document.getElementById('names-commit-btn');
+		const namesClearBtn = document.getElementById('names-clear-btn');
+
+		const inspectorDialog = document.getElementById('inspector-dialog');
+		const inspAvatar = document.getElementById('insp-avatar');
+		const inspNameInput = document.getElementById('insp-name-input');
+		const inspSaveName = document.getElementById('insp-save-name');
+		const inspMeta = document.getElementById('insp-meta');
+		const inspMergeBtn = document.getElementById('insp-merge-btn');
+		const inspToggleView = document.getElementById('insp-toggle-view');
+		const inspToggleFaceBox = document.getElementById('insp-toggle-face-box');
+		const inspHideBtn = document.getElementById('insp-hide-btn');
+		const inspCloseBtn = document.getElementById('insp-close-btn');
+		const inspFacesGrid = document.getElementById('insp-faces-grid');
+
+		const pickerDialog = document.getElementById('picker-dialog');
+		const pickerTitle = document.getElementById('picker-title');
+		const pickerSearch = document.getElementById('picker-search');
+		const pickerGrid = document.getElementById('picker-grid');
+		const pickerCloseBtn = document.getElementById('picker-close-btn');
+		const busyDialog = document.getElementById('busy-dialog');
+		const busyMessageEl = document.getElementById('busy-message');
+		const toastEl = document.getElementById('toast');
+
+		busyDialog.addEventListener('cancel', (e) => {
+			if (isBusy) e.preventDefault();
+		});
+
+		function showToast(msg) {
+			toastEl.textContent = msg;
+			toastEl.hidden = false;
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+		}
+
+		function labelOf(person) {
+			return person.name ? `${person.name} (${person.id})` : person.id;
+		}
+
+		function findPersonByAnchor(anchorKey) {
+			if (!state) return null;
+			return state.people.find((p) => p.anchorKey === anchorKey)
+				|| state.hiddenPeople.find((p) => p.anchorKey === anchorKey)
+				|| null;
+		}
+
+		async function apiCall(endpoint, body = null, label = null) {
+			if (isBusy) return null;
+			isBusy = true;
+			busyEl.hidden = false;
+			busyMessageEl.textContent = label || ACTION_LABELS[endpoint] || 'Procesando…';
+			if (!busyDialog.open) {
+				busyDialog.showModal();
+			}
+			try {
+				const res = await fetch(endpoint, {
+					method: body ? 'POST' : 'GET',
+					headers: body ? { 'Content-Type': 'application/json' } : undefined,
+					body: body ? JSON.stringify(body) : undefined,
+				});
+				const data = await res.json();
+				if (!res.ok) throw new Error(data.error || 'Error');
+				state = data;
+				// Prune selected anchors & staged triage keys that no longer exist
+				const valid = new Set(state.people.map((p) => p.anchorKey));
+				for (const ak of Array.from(selectedAnchors)) {
+					if (!valid.has(ak)) selectedAnchors.delete(ak);
+				}
+				for (const ak of Array.from(pendingNames.keys())) {
+					if (!valid.has(ak)) pendingNames.delete(ak);
+				}
+				const validBlurred = new Set((state.blurredFaces || []).map((f) => f.faceKey));
+				for (const fk of Array.from(pendingTriage.keys())) {
+					if (!validBlurred.has(fk)) pendingTriage.delete(fk);
+				}
+				renderAll();
+				if (inspectorDialog.open && inspectedAnchor) {
+					const stillExists = findPersonByAnchor(inspectedAnchor);
+					if (stillExists) {
+						renderInspector(stillExists);
+					} else {
+						inspectorDialog.close();
+						inspectedAnchor = null;
+					}
+				}
+				return data;
+			} catch (err) {
+				showToast(`Error: ${err.message}`);
+			} finally {
+				isBusy = false;
+				busyEl.hidden = true;
+				if (busyDialog.open) busyDialog.close();
+			}
+		}
+
+		function updateHeader() {
+			if (!state) return;
+			const s = state.stats;
+			statsMeta.textContent = `${s.modelPack} · ${s.visiblePeople} personas · ${s.blurredFacesCount || 0} desenfocadas · ${s.totalPhotos} fotos`;
+			document.getElementById('count-suggestions').textContent = String(state.suggestions.length);
+			document.getElementById('count-people').textContent = String(state.people.length);
+			document.getElementById('count-hidden').textContent = String(state.hiddenPeople.length);
+			document.getElementById('count-blurred').textContent = String((state.blurredFaces || []).length);
+			undoBtn.disabled = !state.canUndo;
+
+			const selCount = selectedAnchors.size;
+			bulkBar.hidden = selCount === 0 || activeTab !== 'people';
+			bulkCount.textContent = `${selCount} ${selCount === 1 ? 'seleccionada' : 'seleccionadas'}`;
+			bulkMergeBtn.disabled = selCount < 2;
+
+			updateTriageBar();
+			updateNamesBar();
+		}
+
+		function updateNamesBar() {
+			const count = pendingNames.size;
+			namesBar.hidden = count === 0 || activeTab !== 'people' || selectedAnchors.size > 0;
+			if (count > 0) {
+				namesSummary.textContent = `${count} ${count === 1 ? 'nombre sin guardar' : 'nombres sin guardar'}`;
+				namesCommitBtn.textContent = `Guardar nombres (${count})`;
+			}
+		}
+
+		function updateTriageBar() {
+			let applyCount = 0;
+			let discardCount = 0;
+			for (const action of pendingTriage.values()) {
+				if (action.type === 'apply') applyCount++;
+				else if (action.type === 'discard') discardCount++;
+			}
+			const total = applyCount + discardCount;
+			triageBar.hidden = total === 0 || activeTab !== 'blurred';
+			if (total > 0) {
+				const parts = [];
+				if (applyCount > 0) parts.push(`${applyCount} para aplicar`);
+				if (discardCount > 0) parts.push(`${discardCount} para descartar`);
+				triageSummary.textContent = parts.join(' · ');
+				triageCommitBtn.textContent = `Guardar cambios (${total})`;
+			}
+		}
+
+		function renderSuggestions() {
+			const byAnchor = new Map(state.people.map((p) => [p.anchorKey, p]));
+			const list = state.suggestions.filter((s) => byAnchor.has(s.anchorA) && byAnchor.has(s.anchorB));
+
+			if (list.length === 0) {
+				root.innerHTML = '<div class="empty">No hay más sugerencias de duplicados. Puedes revisar el resto en la pestaña "Todas las personas".</div>';
+				return;
+			}
+
+			const container = document.createElement('div');
+			container.className = 'suggestions-list';
+
+			for (const sug of list) {
+				const pA = byAnchor.get(sug.anchorA);
+				const pB = byAnchor.get(sug.anchorB);
+				const card = document.createElement('article');
+				card.className = 'suggestion-card';
+
+				const makeSide = (p) => {
+					const side = document.createElement('div');
+					side.className = 'suggestion-side';
+
+					const img = document.createElement('img');
+					img.className = 'suggestion-side__avatar';
+					img.src = p.avatarUrl;
+					img.alt = labelOf(p);
+					img.title = 'Ver fotos de esta persona';
+					img.addEventListener('click', () => openInspector(p.anchorKey));
+
+					const label = document.createElement('div');
+					label.className = 'suggestion-side__label';
+					label.textContent = labelOf(p);
+
+					const cnt = document.createElement('div');
+					cnt.className = 'suggestion-side__count';
+					cnt.textContent = `${p.count} ${p.count === 1 ? 'foto' : 'fotos'}`;
+
+					const samples = document.createElement('div');
+					samples.className = 'suggestion-samples';
+					for (const f of p.faces.slice(0, 4)) {
+						const thumb = document.createElement('img');
+						thumb.src = `/api/face-crop?faceKey=${encodeURIComponent(f.faceKey)}`;
+						thumb.loading = 'lazy';
+						thumb.alt = '';
+						samples.appendChild(thumb);
+					}
+
+					side.append(img, label, cnt, samples);
+
+					const tools = document.createElement('div');
+					tools.className = 'suggestion-side__tools';
+
+					const linkOtherBtn = document.createElement('button');
+					linkOtherBtn.type = 'button';
+					linkOtherBtn.className = 'btn-sm';
+					linkOtherBtn.textContent = 'Unir con otra…';
+					linkOtherBtn.addEventListener('click', () =>
+						openMovePicker(p.anchorKey, p.anchorKey, 'merge-cluster', `Unir ${labelOf(p)} con otra persona`)
+					);
+
+					const hideBtn = document.createElement('button');
+					hideBtn.type = 'button';
+					hideBtn.className = 'btn-sm btn-danger';
+					hideBtn.textContent = 'Ocultar';
+					hideBtn.addEventListener('click', async () => {
+						await apiCall('/api/hide', { anchorKey: p.anchorKey });
+						showToast(`Ocultada ${labelOf(p)}`);
+					});
+
+					tools.append(linkOtherBtn, hideBtn);
+					side.appendChild(tools);
+					return side;
+				};
+
+				const pair = document.createElement('div');
+				pair.className = 'suggestion-card__pair';
+
+				const mid = document.createElement('div');
+				mid.className = 'suggestion-mid';
+				const simPill = document.createElement('span');
+				simPill.className = 'suggestion-sim';
+				simPill.textContent = `${Math.round(sug.similarity * 100)}%`;
+				const hint = document.createElement('span');
+				hint.textContent = 'similitud';
+				mid.append(simPill, hint);
+
+				pair.append(makeSide(pA), mid, makeSide(pB));
+
+				const actions = document.createElement('div');
+				actions.className = 'suggestion-card__actions';
+
+				const mergeBtn = document.createElement('button');
+				mergeBtn.type = 'button';
+				mergeBtn.className = 'btn-primary';
+				mergeBtn.textContent = 'Fusionar (son la misma)';
+				mergeBtn.addEventListener('click', async () => {
+					await apiCall('/api/merge', { anchorKeys: [pA.anchorKey, pB.anchorKey] });
+					showToast(`Fusionados ${labelOf(pA)} + ${labelOf(pB)}`);
+				});
+
+				const diffBtn = document.createElement('button');
+				diffBtn.type = 'button';
+				diffBtn.textContent = 'Son distintas';
+				diffBtn.addEventListener('click', async () => {
+					await apiCall('/api/not-same', { anchorA: pA.anchorKey, anchorB: pB.anchorKey });
+					showToast('Marcadas como personas distintas');
+				});
+
+				actions.append(mergeBtn, diffBtn);
+				card.append(pair, actions);
+				container.appendChild(card);
+			}
+
+			root.replaceChildren(container);
+		}
+
+		function matchesSearch(person) {
+			if (!searchQuery) return true;
+			const q = searchQuery.toLowerCase();
+			return person.id.toLowerCase().includes(q) || (person.name && person.name.toLowerCase().includes(q));
+		}
+
+		function renderPeopleGrid(isHiddenTab) {
+			const source = isHiddenTab ? state.hiddenPeople : state.people;
+			const filtered = source.filter(matchesSearch);
+
+			const wrap = document.createElement('div');
+
+			if (!isHiddenTab) {
+				const toolbar = document.createElement('div');
+				toolbar.className = 'people-toolbar';
+
+				const namedCount = state.people.filter((p) => p.name && p.name.trim()).length;
+				const unnamedCount = state.people.length - namedCount;
+				const meta = document.createElement('span');
+				meta.className = 'people-toolbar__meta';
+				meta.textContent = `${namedCount} con nombre · ${unnamedCount} sin nombre`;
+
+				const seg = document.createElement('div');
+				seg.className = 'segmented';
+				const gridBtn = document.createElement('button');
+				gridBtn.type = 'button';
+				gridBtn.className = peopleViewMode === 'grid' ? 'is-active' : '';
+				gridBtn.textContent = 'Cuadrícula';
+				gridBtn.addEventListener('click', () => {
+					peopleViewMode = 'grid';
+					renderPeopleGrid(false);
+					updateNamesBar();
+				});
+				const listBtn = document.createElement('button');
+				listBtn.type = 'button';
+				listBtn.className = peopleViewMode === 'list' ? 'is-active' : '';
+				listBtn.textContent = 'Lista (editar nombres)';
+				listBtn.addEventListener('click', () => {
+					peopleViewMode = 'list';
+					renderPeopleGrid(false);
+					updateNamesBar();
+				});
+				seg.append(gridBtn, listBtn);
+				toolbar.append(meta, seg);
+				wrap.appendChild(toolbar);
+			}
+
+			if (filtered.length === 0) {
+				const empty = document.createElement('div');
+				empty.className = 'empty';
+				empty.textContent = isHiddenTab ? 'No hay personas ocultas.' : 'No se encontraron personas con ese filtro.';
+				wrap.appendChild(empty);
+				root.replaceChildren(wrap);
+				return;
+			}
+
+			if (!isHiddenTab && peopleViewMode === 'list') {
+				const list = document.createElement('div');
+				list.className = 'people-list';
+
+				for (const p of filtered) {
+					const row = document.createElement('article');
+					row.className = 'person-row';
+					if (selectedAnchors.has(p.anchorKey)) row.classList.add('is-selected');
+					if (pendingNames.has(p.anchorKey)) row.classList.add('is-dirty');
+
+					const check = document.createElement('button');
+					check.type = 'button';
+					check.className = 'person-row__check';
+					check.title = 'Seleccionar para fusionar u ocultar';
+					check.textContent = selectedAnchors.has(p.anchorKey) ? '✓' : '';
+					check.addEventListener('click', () => {
+						if (selectedAnchors.has(p.anchorKey)) selectedAnchors.delete(p.anchorKey);
+						else selectedAnchors.add(p.anchorKey);
+						renderAll();
+					});
+
+					const avatar = document.createElement('img');
+					avatar.className = 'person-row__avatar';
+					avatar.src = p.avatarUrl;
+					avatar.loading = 'lazy';
+					avatar.alt = labelOf(p);
+					avatar.title = 'Abrir fotos de esta persona';
+					avatar.addEventListener('click', () => openInspector(p.anchorKey));
+
+					const metaEl = document.createElement('div');
+					metaEl.className = 'person-row__meta';
+					metaEl.innerHTML = `<div class="person-row__id">${p.id}</div><div class="person-row__count">${p.count} ${p.count === 1 ? 'foto' : 'fotos'}</div>`;
+
+					const samples = document.createElement('div');
+					samples.className = 'person-row__samples';
+					for (const f of p.faces.slice(0, 3)) {
+						const thumb = document.createElement('img');
+						thumb.src = `/api/face-crop?faceKey=${encodeURIComponent(f.faceKey)}`;
+						thumb.loading = 'lazy';
+						thumb.alt = '';
+						samples.appendChild(thumb);
+					}
+
+					const input = document.createElement('input');
+					input.type = 'text';
+					input.className = 'person-row__name-input';
+					input.placeholder = 'Añadir nombre…';
+					input.value = pendingNames.has(p.anchorKey) ? pendingNames.get(p.anchorKey) : (p.name || '');
+					input.addEventListener('input', () => {
+						const trimmed = input.value.trim();
+						const orig = (p.name || '').trim();
+						if (trimmed === orig) {
+							pendingNames.delete(p.anchorKey);
+							row.classList.remove('is-dirty');
+						} else {
+							pendingNames.set(p.anchorKey, input.value);
+							row.classList.add('is-dirty');
+						}
+						updateNamesBar();
+					});
+					input.addEventListener('keydown', (e) => {
+						if (e.key === 'Enter' && pendingNames.size > 0) {
+							e.preventDefault();
+							namesCommitBtn.click();
+						}
+					});
+
+					const actions = document.createElement('div');
+					actions.className = 'person-row__actions';
+
+					const inspectBtn = document.createElement('button');
+					inspectBtn.type = 'button';
+					inspectBtn.className = 'btn-sm';
+					inspectBtn.textContent = 'Ver fotos';
+					inspectBtn.addEventListener('click', () => openInspector(p.anchorKey));
+
+					const mergeBtn = document.createElement('button');
+					mergeBtn.type = 'button';
+					mergeBtn.className = 'btn-sm';
+					mergeBtn.textContent = 'Fusionar con…';
+					mergeBtn.addEventListener('click', () =>
+						openMovePicker(p.anchorKey, p.anchorKey, 'merge-cluster', `Fusionar ${labelOf(p)} con otra persona`)
+					);
+
+					const hideBtn = document.createElement('button');
+					hideBtn.type = 'button';
+					hideBtn.className = 'btn-sm btn-danger';
+					hideBtn.textContent = 'Ocultar';
+					hideBtn.addEventListener('click', async () => {
+						await apiCall('/api/hide', { anchorKey: p.anchorKey });
+						showToast(`Ocultada ${labelOf(p)}`);
+					});
+
+					actions.append(inspectBtn, mergeBtn, hideBtn);
+					row.append(check, avatar, metaEl, samples, input, actions);
+					list.appendChild(row);
+				}
+
+				wrap.appendChild(list);
+				root.replaceChildren(wrap);
+				return;
+			}
+
+			const grid = document.createElement('div');
+			grid.className = 'people-grid';
+
+			for (const p of filtered) {
+				const tile = document.createElement('article');
+				tile.className = 'person-tile';
+				if (!isHiddenTab && selectedAnchors.has(p.anchorKey)) {
+					tile.classList.add('is-selected');
+				}
+
+				if (!isHiddenTab) {
+					const check = document.createElement('button');
+					check.type = 'button';
+					check.className = 'person-tile__check';
+					check.title = 'Seleccionar para fusionar u ocultar';
+					check.textContent = selectedAnchors.has(p.anchorKey) ? '✓' : '';
+					check.addEventListener('click', () => {
+						if (selectedAnchors.has(p.anchorKey)) selectedAnchors.delete(p.anchorKey);
+						else selectedAnchors.add(p.anchorKey);
+						renderAll();
+					});
+					tile.appendChild(check);
+				}
+
+				const avatar = document.createElement('img');
+				avatar.className = 'person-tile__avatar';
+				avatar.src = p.avatarUrl;
+				avatar.loading = 'lazy';
+				avatar.alt = labelOf(p);
+				avatar.addEventListener('click', () => {
+					if (!isHiddenTab && selectedAnchors.size > 0) {
+						if (selectedAnchors.has(p.anchorKey)) selectedAnchors.delete(p.anchorKey);
+						else selectedAnchors.add(p.anchorKey);
+						renderAll();
+					} else {
+						openInspector(p.anchorKey);
+					}
+				});
+
+				const name = document.createElement('div');
+				name.className = 'person-tile__name';
+				name.textContent = p.name || p.id;
+
+				const meta = document.createElement('div');
+				meta.className = 'person-tile__meta';
+				meta.textContent = `${p.count} ${p.count === 1 ? 'foto' : 'fotos'}${p.name ? ` · ${p.id}` : ''}`;
+
+				const actions = document.createElement('div');
+				actions.className = 'person-tile__actions';
+
+				const inspectBtn = document.createElement('button');
+				inspectBtn.type = 'button';
+				inspectBtn.className = 'btn-sm';
+				inspectBtn.textContent = 'Ver fotos';
+				inspectBtn.addEventListener('click', () => openInspector(p.anchorKey));
+
+				const toggleBtn = document.createElement('button');
+				toggleBtn.type = 'button';
+				toggleBtn.className = isHiddenTab ? 'btn-sm btn-primary' : 'btn-sm';
+				toggleBtn.textContent = isHiddenTab ? 'Restaurar' : 'Ocultar';
+				toggleBtn.addEventListener('click', async () => {
+					if (isHiddenTab) {
+						await apiCall('/api/unhide', { anchorKey: p.anchorKey });
+						showToast(`Restaurada ${labelOf(p)}`);
+					} else {
+						await apiCall('/api/hide', { anchorKey: p.anchorKey });
+						showToast(`Ocultada ${labelOf(p)}`);
+					}
+				});
+
+				actions.append(inspectBtn, toggleBtn);
+				tile.append(avatar, name, meta, actions);
+				grid.appendChild(tile);
+			}
+
+			wrap.appendChild(grid);
+			root.replaceChildren(wrap);
+		}
+
+		function openInspector(anchorKey) {
+			const person = findPersonByAnchor(anchorKey);
+			if (!person) return;
+			inspectedAnchor = anchorKey;
+			renderInspector(person);
+			if (!inspectorDialog.open) inspectorDialog.showModal();
+		}
+
+		function createFaceBoxOverlay(face, isCropMode) {
+			if (!showFaceBox) return null;
+			const frag = document.createDocumentFragment();
+			const box = document.createElement('div');
+			box.className = 'face-item__box';
+			const [x1, y1, x2, y2] = face.bbox;
+			const imgW = face.imgWidth;
+			const imgH = face.imgHeight;
+
+			let toPctX, toPctY;
+
+			if (isCropMode) {
+				// Exact inverse of generateAvatarBuffer (AVATAR_PADDING_RATIO = 0.38, upward shift 0.06)
+				const bw = Math.max(1, x2 - x1);
+				const bh = Math.max(1, y2 - y1);
+				const cx = x1 + bw / 2;
+				const cy = y1 + bh / 2 - bh * 0.06;
+				const side = Math.min(Math.max(bw, bh) * (1 + 0.38 * 2), imgW, imgH);
+				const half = side / 2;
+				const left = Math.max(0, Math.min(Math.round(cx - half), Math.max(0, Math.floor(imgW - side))));
+				const top = Math.max(0, Math.min(Math.round(cy - half), Math.max(0, Math.floor(imgH - side))));
+				const cropW = Math.max(1, Math.min(Math.round(side), imgW - left));
+				const cropH = Math.max(1, Math.min(Math.round(side), imgH - top));
+				toPctX = (px) => ((px - left) / cropW) * 100;
+				toPctY = (py) => ((py - top) / cropH) * 100;
+				box.style.left = `${toPctX(x1)}%`;
+				box.style.top = `${toPctY(y1)}%`;
+				box.style.width = `${((x2 - x1) / cropW) * 100}%`;
+				box.style.height = `${((y2 - y1) / cropH) * 100}%`;
+			} else {
+				const imgAspect = imgW / imgH;
+				const boxAspect = 4 / 3;
+				let renderW = 1, renderH = 1, offX = 0, offY = 0;
+				if (imgAspect > boxAspect) {
+					renderH = boxAspect / imgAspect;
+					offY = (1 - renderH) / 2;
+				} else {
+					renderW = imgAspect / boxAspect;
+					offX = (1 - renderW) / 2;
+				}
+				toPctX = (px) => (offX + (px / imgW) * renderW) * 100;
+				toPctY = (py) => (offY + (py / imgH) * renderH) * 100;
+				box.style.left = `${toPctX(x1)}%`;
+				box.style.top = `${toPctY(y1)}%`;
+				box.style.width = `${((x2 - x1) / imgW) * renderW * 100}%`;
+				box.style.height = `${((y2 - y1) / imgH) * renderH * 100}%`;
+			}
+
+			frag.appendChild(box);
+
+			// Draw 5 facial landmarks (0,1: eyes, 2: nose, 3,4: mouth corners)
+			if (Array.isArray(face.landmarks) && face.landmarks.length === 5) {
+				const kinds = ['eye', 'eye', 'nose', 'mouth', 'mouth'];
+				face.landmarks.forEach(([lx, ly], idx) => {
+					const dot = document.createElement('span');
+					dot.className = `face-landmark-dot face-landmark-dot--${kinds[idx]}`;
+					dot.style.left = `${toPctX(lx)}%`;
+					dot.style.top = `${toPctY(ly)}%`;
+					frag.appendChild(dot);
+				});
+			}
+
+			return frag;
+		}
+
+		function renderInspector(person) {
+			inspAvatar.src = person.avatarUrl;
+			inspNameInput.value = person.name || '';
+			inspMeta.textContent = `${person.id} · ${person.count} ${person.count === 1 ? 'fotografía' : 'fotografías'}${person.isHidden ? ' · Oculta' : ''}`;
+			inspHideBtn.textContent = person.isHidden ? 'Restaurar persona' : 'Ocultar persona';
+			inspToggleView.textContent = showCropOnly ? 'Ver foto completa' : 'Ver solo caras';
+
+			const frag = document.createDocumentFragment();
+			for (const face of person.faces) {
+				const item = document.createElement('div');
+				item.className = 'face-item' + (face.isCover ? ' is-cover' : '');
+
+				const media = document.createElement('div');
+				media.className = 'face-item__media' + (showCropOnly ? ' is-crop' : '');
+
+				const img = document.createElement('img');
+				img.className = 'face-item__img';
+				img.loading = 'lazy';
+				img.alt = face.filename;
+				img.src = showCropOnly
+					? `/api/face-crop?faceKey=${encodeURIComponent(face.faceKey)}`
+					: face.gridSrc;
+				media.appendChild(img);
+
+				const box = createFaceBoxOverlay(face, showCropOnly);
+				if (box) media.appendChild(box);
+
+				const footer = document.createElement('div');
+				footer.className = 'face-item__footer';
+
+				const caption = document.createElement('div');
+				caption.className = 'face-item__caption';
+				caption.textContent = `${face.scene} · ${face.filename}`;
+
+				const actions = document.createElement('div');
+				actions.className = 'face-item__actions';
+
+				const coverBtn = document.createElement('button');
+				coverBtn.type = 'button';
+				coverBtn.className = face.isCover ? 'btn-sm btn-primary' : 'btn-sm';
+				coverBtn.disabled = face.isCover;
+				coverBtn.textContent = face.isCover ? '★ Portada' : 'Usar portada';
+				coverBtn.addEventListener('click', async () => {
+					await apiCall('/api/cover', { anchorKey: person.anchorKey, coverFaceKey: face.faceKey });
+					showToast('Portada actualizada');
+				});
+
+				const moveBtn = document.createElement('button');
+				moveBtn.type = 'button';
+				moveBtn.className = 'btn-sm';
+				moveBtn.textContent = 'Mover a…';
+				moveBtn.addEventListener('click', () => openMovePicker(face.faceKey, person.anchorKey));
+
+				const removeBtn = document.createElement('button');
+				removeBtn.type = 'button';
+				removeBtn.className = 'btn-sm btn-danger';
+				removeBtn.textContent = 'Quitar';
+				removeBtn.addEventListener('click', async () => {
+					await apiCall('/api/move-face', { faceKey: face.faceKey, targetAnchorKey: null });
+					showToast('Foto quitada de esta persona');
+				});
+
+				actions.append(coverBtn, moveBtn, removeBtn);
+				footer.append(caption, actions);
+				item.append(media, footer);
+				frag.appendChild(item);
+			}
+
+			inspFacesGrid.replaceChildren(frag);
+		}
+
+		function openMovePicker(itemKey, excludeAnchorKey, mode = 'move', title = null) {
+			pendingMoveFaceKey = itemKey;
+			pendingPickerExcludeAnchor = excludeAnchorKey;
+			pendingMoveMode = mode;
+			pickerTitle.textContent =
+				title ||
+				(mode === 'keep-blurred'
+					? 'Aplicar cara a otra persona'
+					: mode === 'merge-cluster'
+						? 'Unir con otra persona'
+						: 'Mover foto a otra persona');
+			pickerSearch.value = '';
+			renderPicker(excludeAnchorKey);
+			pickerDialog.showModal();
+		}
+
+		function renderPicker(excludeAnchorKey) {
+			const q = pickerSearch.value.trim().toLowerCase();
+			const candidates = state.people.filter(
+				(p) => p.anchorKey !== excludeAnchorKey && (!q || p.id.toLowerCase().includes(q) || (p.name && p.name.toLowerCase().includes(q)))
+			);
+			const frag = document.createDocumentFragment();
+			for (const p of candidates) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'picker-card';
+				const img = document.createElement('img');
+				img.src = p.avatarUrl;
+				img.loading = 'lazy';
+				img.alt = '';
+				const span = document.createElement('span');
+				span.textContent = `${p.name || p.id} (${p.count})`;
+				btn.append(img, span);
+				btn.addEventListener('click', async () => {
+					const fk = pendingMoveFaceKey;
+					const mode = pendingMoveMode;
+					pickerDialog.close();
+					if (mode === 'keep-blurred') {
+						manuallySkipped.delete(fk);
+						pendingTriage.set(fk, { type: 'apply', targetAnchorKey: p.anchorKey });
+						updateTriageBar();
+						renderBlurredTab();
+						showToast(`Marcada en borrador -> ${labelOf(p)}`);
+					} else if (mode === 'merge-cluster') {
+						await apiCall('/api/merge', { anchorKeys: [fk, p.anchorKey] });
+						if (inspectorDialog.open) {
+							inspectorDialog.close();
+							inspectedAnchor = null;
+						}
+						showToast(`Grupo fusionado con ${labelOf(p)}`);
+					} else {
+						await apiCall('/api/move-face', { faceKey: fk, targetAnchorKey: p.anchorKey });
+						showToast(`Foto movida a ${labelOf(p)}`);
+					}
+				});
+				frag.appendChild(btn);
+			}
+			pickerGrid.replaceChildren(frag);
+		}
+
+		function createBlurredFaceCard(face, personByAnchor) {
+			const staged = pendingTriage.get(face.faceKey) || null;
+			const isStagedApply = staged?.type === 'apply';
+			const isStagedDiscard = staged?.type === 'discard';
+			const isZoomed = blurShowCropOnly !== zoomedFaceKeys.has(face.faceKey);
+
+			const item = document.createElement('div');
+			item.className = 'face-item' + (isStagedApply ? ' is-staged-apply' : isStagedDiscard ? ' is-staged-discard' : '');
+
+			const media = document.createElement('div');
+			media.className = 'face-item__media face-item__media--clickable' + (isZoomed ? ' is-crop' : '');
+			media.title = isZoomed ? 'Clic para ver foto completa' : 'Clic para hacer zoom a la cara';
+			media.addEventListener('click', () => {
+				if (zoomedFaceKeys.has(face.faceKey)) zoomedFaceKeys.delete(face.faceKey);
+				else zoomedFaceKeys.add(face.faceKey);
+				renderBlurredTab();
+			});
+
+			if (isStagedApply) {
+				const ribbon = document.createElement('span');
+				ribbon.className = 'staged-ribbon staged-ribbon--apply';
+				ribbon.textContent = '✓ Se aplicará';
+				media.appendChild(ribbon);
+			} else if (isStagedDiscard) {
+				const ribbon = document.createElement('span');
+				ribbon.className = 'staged-ribbon staged-ribbon--discard';
+				ribbon.textContent = 'Descartada';
+				media.appendChild(ribbon);
+			}
+
+			const dismissBtn = document.createElement('button');
+			dismissBtn.type = 'button';
+			dismissBtn.className = 'blur-card__dismiss';
+			dismissBtn.title = isStagedDiscard ? 'Quitar marca de descarte' : 'Marcar para descartar (en borrador)';
+			dismissBtn.setAttribute('aria-label', isStagedDiscard ? 'Deshacer descarte' : 'Marcar para descartar');
+			dismissBtn.textContent = isStagedDiscard ? '↺' : '×';
+			dismissBtn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				if (isStagedDiscard) {
+					pendingTriage.delete(face.faceKey);
+					manuallySkipped.add(face.faceKey);
+				} else {
+					manuallySkipped.delete(face.faceKey);
+					pendingTriage.set(face.faceKey, { type: 'discard' });
+				}
+				updateTriageBar();
+				renderBlurredTab();
+			});
+			media.appendChild(dismissBtn);
+
+			const img = document.createElement('img');
+			img.className = 'face-item__img';
+			img.loading = 'lazy';
+			img.alt = face.filename;
+			img.src = isZoomed
+				? `/api/face-crop?faceKey=${encodeURIComponent(face.faceKey)}`
+				: face.gridSrc;
+			media.appendChild(img);
+
+			const box = createFaceBoxOverlay(face, isZoomed);
+			if (box) media.appendChild(box);
+
+			const footer = document.createElement('div');
+			footer.className = 'face-item__footer';
+
+			const effectiveTargetKey = isStagedApply
+				? staged.targetAnchorKey
+				: face.suggestedPerson?.anchorKey || null;
+			const targetPerson = effectiveTargetKey && personByAnchor.has(effectiveTargetKey)
+				? personByAnchor.get(effectiveTargetKey)
+				: null;
+			const isCustomTarget = isStagedApply && staged.targetAnchorKey !== face.suggestedPerson?.anchorKey;
+
+			if (targetPerson) {
+				const matchRow = document.createElement('div');
+				matchRow.className = 'blur-match-row';
+				matchRow.title = 'Clic para inspeccionar las fotos de esta persona';
+				matchRow.addEventListener('click', () => openInspector(targetPerson.anchorKey));
+
+				const av = document.createElement('img');
+				av.className = 'blur-match-row__avatar';
+				av.src = targetPerson.avatarUrl;
+				av.loading = 'lazy';
+				av.alt = labelOf(targetPerson);
+
+				const info = document.createElement('div');
+				info.className = 'blur-match-row__info';
+				const nameEl = document.createElement('div');
+				nameEl.className = 'blur-match-row__name';
+				nameEl.textContent = labelOf(targetPerson);
+				const simEl = document.createElement('div');
+				simEl.className = 'blur-match-row__sim';
+				simEl.textContent = isCustomTarget
+					? 'Reasignada manualmente'
+					: `Sugerida · ${Math.round((face.suggestedPerson?.similarity || 0) * 100)}% similitud`;
+				info.append(nameEl, simEl);
+
+				matchRow.append(av, info);
+				footer.appendChild(matchRow);
+			} else {
+				const noMatch = document.createElement('div');
+				noMatch.className = 'blur-match-none';
+				noMatch.textContent = 'Sin persona sugerida';
+				footer.appendChild(noMatch);
+			}
+
+			const caption = document.createElement('div');
+			caption.className = 'face-item__caption';
+			caption.textContent = `${face.scene} · ${face.filename}`;
+
+			const badges = document.createElement('div');
+			badges.style.display = 'flex';
+			badges.style.gap = '6px';
+			badges.style.flexWrap = 'wrap';
+			const bokehBadge = document.createElement('span');
+			bokehBadge.className = 'blur-badge';
+			bokehBadge.textContent = `Bokeh ${face.blurPercent}%`;
+			const sharpBadge = document.createElement('span');
+			sharpBadge.className = 'blur-badge';
+			sharpBadge.textContent = `Nitidez ${face.sharpness ?? '-'}`;
+			badges.append(bokehBadge, sharpBadge);
+
+			const actions = document.createElement('div');
+			actions.className = 'face-item__actions';
+
+			if (targetPerson) {
+				const applySugBtn = document.createElement('button');
+				applySugBtn.type = 'button';
+				applySugBtn.className = isStagedApply ? 'btn-sm btn-primary' : 'btn-sm';
+				applySugBtn.textContent = isStagedApply ? '✓ Marcada' : '✓ Aplicar';
+				applySugBtn.addEventListener('click', () => {
+					if (isStagedApply) {
+						pendingTriage.delete(face.faceKey);
+						manuallySkipped.add(face.faceKey);
+					} else {
+						manuallySkipped.delete(face.faceKey);
+						pendingTriage.set(face.faceKey, { type: 'apply', targetAnchorKey: targetPerson.anchorKey });
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+				actions.appendChild(applySugBtn);
+			}
+
+			const chooseBtn = document.createElement('button');
+			chooseBtn.type = 'button';
+			chooseBtn.className = 'btn-sm';
+			chooseBtn.textContent = 'Otra…';
+			chooseBtn.addEventListener('click', () => openMovePicker(face.faceKey, null, 'keep-blurred'));
+			actions.appendChild(chooseBtn);
+
+			const discardTextBtn = document.createElement('button');
+			discardTextBtn.type = 'button';
+			discardTextBtn.className = 'btn-sm btn-danger';
+			discardTextBtn.textContent = isStagedDiscard ? 'Restaurar' : 'Descartar';
+			discardTextBtn.addEventListener('click', () => {
+				if (isStagedDiscard) {
+					pendingTriage.delete(face.faceKey);
+					manuallySkipped.add(face.faceKey);
+				} else {
+					manuallySkipped.delete(face.faceKey);
+					pendingTriage.set(face.faceKey, { type: 'discard' });
+				}
+				updateTriageBar();
+				renderBlurredTab();
+			});
+			actions.appendChild(discardTextBtn);
+
+			footer.append(caption, badges, actions);
+			item.append(media, footer);
+			return item;
+		}
+
+		function renderBlurredTab() {
+			const blurred = state.blurredFaces || [];
+			const filters = state.filters || { minSharpness: 4, minRelSharpness: 0.15 };
+			const currentBokehPct = Math.round((1 - filters.minRelSharpness) * 100);
+			const personByAnchor = new Map(state.people.map((p) => [p.anchorKey, p]));
+
+			const wrap = document.createElement('div');
+
+			// Calibration toolbar
+			const toolbar = document.createElement('div');
+			toolbar.className = 'blur-toolbar';
+
+			const sliders = document.createElement('div');
+			sliders.className = 'blur-sliders';
+
+			const bokehField = document.createElement('div');
+			bokehField.className = 'slider-field';
+			bokehField.innerHTML = `<label><span>Descarte bokeh relativo</span><strong id="bokeh-val">${currentBokehPct}%</strong></label><input type="range" id="bokeh-slider" min="50" max="99" step="1" value="${currentBokehPct}" />`;
+
+			const sharpField = document.createElement('div');
+			sharpField.className = 'slider-field';
+			sharpField.innerHTML = `<label><span>Nitidez mínima absoluta</span><strong id="sharp-val">${filters.minSharpness}</strong></label><input type="range" id="sharp-slider" min="0" max="40" step="1" value="${filters.minSharpness}" />`;
+
+			const applyFiltersBtn = document.createElement('button');
+			applyFiltersBtn.type = 'button';
+			applyFiltersBtn.className = 'btn-primary';
+			applyFiltersBtn.textContent = 'Aplicar umbrales';
+
+			sliders.append(bokehField, sharpField, applyFiltersBtn);
+
+			const viewBtns = document.createElement('div');
+			viewBtns.style.display = 'flex';
+			viewBtns.style.gap = '8px';
+			viewBtns.style.flexWrap = 'wrap';
+
+			const groupBtn = document.createElement('button');
+			groupBtn.type = 'button';
+			groupBtn.className = 'btn-sm';
+			groupBtn.textContent = blurGroupByPerson ? 'Ver todas juntas' : 'Agrupar por persona';
+			groupBtn.addEventListener('click', () => {
+				blurGroupByPerson = !blurGroupByPerson;
+				blurPage = 0;
+				renderBlurredTab();
+			});
+
+			const cropBtn = document.createElement('button');
+			cropBtn.type = 'button';
+			cropBtn.className = 'btn-sm';
+			cropBtn.textContent = blurShowCropOnly ? 'Ver foto completa' : 'Ver solo caras';
+			cropBtn.addEventListener('click', () => {
+				blurShowCropOnly = !blurShowCropOnly;
+				renderBlurredTab();
+			});
+
+			viewBtns.append(groupBtn, cropBtn);
+			toolbar.append(sliders, viewBtns);
+			wrap.appendChild(toolbar);
+
+			const bokehSlider = bokehField.querySelector('#bokeh-slider');
+			const bokehVal = bokehField.querySelector('#bokeh-val');
+			const sharpSlider = sharpField.querySelector('#sharp-slider');
+			const sharpVal = sharpField.querySelector('#sharp-val');
+
+			bokehSlider.addEventListener('input', () => { bokehVal.textContent = `${bokehSlider.value}%`; });
+			sharpSlider.addEventListener('input', () => { sharpVal.textContent = sharpSlider.value; });
+			applyFiltersBtn.addEventListener('click', async () => {
+				if (pendingTriage.size > 0) {
+					const ok = window.confirm(`Tienes ${pendingTriage.size} cambios en borrador sin guardar. ¿Quieres cambiar los umbrales sin guardarlos?`);
+					if (!ok) return;
+					pendingTriage.clear();
+					updateTriageBar();
+				}
+				const minRelSharpness = Number((1 - Number(bokehSlider.value) / 100).toFixed(2));
+				const minSharpness = Number(sharpSlider.value);
+				blurPage = 0;
+				await apiCall('/api/filters', { minSharpness, minRelSharpness });
+				showToast(`Umbrales actualizados (bokeh ≥${bokehSlider.value}%, nitidez <${minSharpness})`);
+			});
+
+			if (blurred.length === 0) {
+				const empty = document.createElement('div');
+				empty.className = 'empty';
+				empty.textContent = 'No hay caras descartadas con los umbrales actuales.';
+				wrap.appendChild(empty);
+				root.replaceChildren(wrap);
+				return;
+			}
+
+			if (!blurGroupByPerson) {
+				// Filter list by suggestion presence
+				const filtered = blurred.filter((f) => {
+					const hasSug = Boolean(f.suggestedPerson && personByAnchor.has(f.suggestedPerson.anchorKey));
+					if (blurFilterMode === 'matched') return hasSug;
+					if (blurFilterMode === 'unmatched') return !hasSug;
+					return true;
+				});
+
+				const totalPages = Math.max(1, Math.ceil(filtered.length / blurPageSize));
+				if (blurPage >= totalPages) blurPage = totalPages - 1;
+				const start = blurPage * blurPageSize;
+				const pageItems = filtered.slice(start, start + blurPageSize);
+
+				// Auto-stage suggested faces on the current visible page (opt-out workflow)
+				if (blurAutoStage) {
+					let autoChanged = false;
+					for (const f of pageItems) {
+						if (
+							!pendingTriage.has(f.faceKey) &&
+							!manuallySkipped.has(f.faceKey) &&
+							f.suggestedPerson &&
+							personByAnchor.has(f.suggestedPerson.anchorKey)
+						) {
+							pendingTriage.set(f.faceKey, {
+								type: 'apply',
+								targetAnchorKey: f.suggestedPerson.anchorKey,
+							});
+							autoChanged = true;
+						}
+					}
+					if (autoChanged) updateTriageBar();
+				}
+
+				const pageUnmarkedSuggested = pageItems.filter(
+					(f) =>
+						!pendingTriage.has(f.faceKey) &&
+						f.suggestedPerson &&
+						personByAnchor.has(f.suggestedPerson.anchorKey)
+				);
+				const pageUnmarked = pageItems.filter((f) => !pendingTriage.has(f.faceKey));
+
+				// Batch action & pagination bar
+				const batchBar = document.createElement('div');
+				batchBar.className = 'blur-batch-bar';
+
+				const leftGroup = document.createElement('div');
+				leftGroup.className = 'blur-batch-bar__group';
+
+				const filterSelect = document.createElement('select');
+				filterSelect.className = 'pill-select';
+				filterSelect.innerHTML = `<option value="all">Todas (${blurred.length})</option><option value="matched">Con persona sugerida</option><option value="unmatched">Sin persona sugerida</option>`;
+				filterSelect.value = blurFilterMode;
+				filterSelect.addEventListener('change', () => {
+					blurFilterMode = filterSelect.value;
+					blurPage = 0;
+					renderBlurredTab();
+				});
+
+				const sizeSelect = document.createElement('select');
+				sizeSelect.className = 'pill-select';
+				sizeSelect.innerHTML = `<option value="20">20 por vista</option><option value="30">30 por vista</option><option value="60">60 por vista</option>`;
+				sizeSelect.value = String(blurPageSize);
+				sizeSelect.addEventListener('change', () => {
+					blurPageSize = Number(sizeSelect.value);
+					blurPage = 0;
+					renderBlurredTab();
+				});
+
+				const prevBtn = document.createElement('button');
+				prevBtn.type = 'button';
+				prevBtn.className = 'btn-sm';
+				prevBtn.textContent = '←';
+				prevBtn.disabled = blurPage <= 0;
+				prevBtn.addEventListener('click', () => { blurPage--; renderBlurredTab(); });
+
+				const pageInfo = document.createElement('span');
+				pageInfo.style.fontSize = '12px';
+				pageInfo.style.color = 'var(--muted)';
+				pageInfo.textContent = filtered.length === 0
+					? '0 de 0'
+					: `${start + 1}–${start + pageItems.length} de ${filtered.length}`;
+
+				const nextBtn = document.createElement('button');
+				nextBtn.type = 'button';
+				nextBtn.className = 'btn-sm';
+				nextBtn.textContent = '→';
+				nextBtn.disabled = blurPage >= totalPages - 1;
+				nextBtn.addEventListener('click', () => { blurPage++; renderBlurredTab(); });
+
+				leftGroup.append(filterSelect, sizeSelect, prevBtn, pageInfo, nextBtn);
+
+				const rightGroup = document.createElement('div');
+				rightGroup.className = 'blur-batch-bar__group';
+
+				const autoLabel = document.createElement('label');
+				autoLabel.style.display = 'inline-flex';
+				autoLabel.style.alignItems = 'center';
+				autoLabel.style.gap = '6px';
+				autoLabel.style.fontSize = '12px';
+				autoLabel.style.fontWeight = '500';
+				autoLabel.style.cursor = 'pointer';
+				const autoCheck = document.createElement('input');
+				autoCheck.type = 'checkbox';
+				autoCheck.checked = blurAutoStage;
+				autoCheck.style.accentColor = 'var(--ok)';
+				autoCheck.addEventListener('change', () => {
+					blurAutoStage = autoCheck.checked;
+					if (blurAutoStage) {
+						manuallySkipped.clear();
+					}
+					renderBlurredTab();
+				});
+				autoLabel.append(autoCheck, document.createTextNode('Auto-marcar sugeridas'));
+
+				const stagePageBtn = document.createElement('button');
+				stagePageBtn.type = 'button';
+				stagePageBtn.className = 'btn-primary';
+				stagePageBtn.disabled = pageUnmarkedSuggested.length === 0;
+				stagePageBtn.textContent = `Marcar sugeridas (${pageUnmarkedSuggested.length})`;
+				stagePageBtn.addEventListener('click', () => {
+					for (const f of pageUnmarkedSuggested) {
+						manuallySkipped.delete(f.faceKey);
+						pendingTriage.set(f.faceKey, { type: 'apply', targetAnchorKey: f.suggestedPerson.anchorKey });
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+
+				const discardRestBtn = document.createElement('button');
+				discardRestBtn.type = 'button';
+				discardRestBtn.className = 'btn-danger';
+				discardRestBtn.disabled = pageUnmarked.length === 0;
+				discardRestBtn.textContent = `Marcar resto para descartar (${pageUnmarked.length})`;
+				discardRestBtn.addEventListener('click', () => {
+					for (const f of pageUnmarked) {
+						manuallySkipped.delete(f.faceKey);
+						pendingTriage.set(f.faceKey, { type: 'discard' });
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+
+				rightGroup.append(autoLabel, stagePageBtn, discardRestBtn);
+				batchBar.append(leftGroup, rightGroup);
+				wrap.appendChild(batchBar);
+
+				if (pageItems.length === 0) {
+					const empty = document.createElement('div');
+					empty.className = 'empty';
+					empty.textContent = 'No hay caras en este filtro.';
+					wrap.appendChild(empty);
+					root.replaceChildren(wrap);
+					return;
+				}
+
+				const grid = document.createElement('div');
+				grid.className = 'faces-grid';
+				for (const f of pageItems) {
+					grid.appendChild(createBlurredFaceCard(f, personByAnchor));
+				}
+				wrap.appendChild(grid);
+				root.replaceChildren(wrap);
+				return;
+			}
+
+			// Categorize blurred faces by suggested person + "Sin persona clara"
+			const groups = new Map();
+			const unmatched = [];
+			for (const f of blurred) {
+				const ak = f.suggestedPerson?.anchorKey;
+				if (ak && personByAnchor.has(ak)) {
+					if (!groups.has(ak)) groups.set(ak, []);
+					groups.get(ak).push(f);
+				} else {
+					unmatched.push(f);
+				}
+			}
+
+			const sortedGroups = Array.from(groups.entries()).sort((a, b) => b[1].length - a[1].length);
+
+			for (const [ak, faces] of sortedGroups) {
+				const p = personByAnchor.get(ak);
+				const section = document.createElement('section');
+				section.className = 'blur-group';
+
+				const header = document.createElement('div');
+				header.className = 'blur-group__header';
+				const av = document.createElement('img');
+				av.className = 'blur-group__avatar';
+				av.src = p.avatarUrl;
+				av.alt = labelOf(p);
+				av.style.cursor = 'pointer';
+				av.addEventListener('click', () => openInspector(p.anchorKey));
+
+				const info = document.createElement('div');
+				info.innerHTML = `<h3 class="blur-group__title">${labelOf(p)}</h3><div class="blur-group__meta">${faces.length} ${faces.length === 1 ? 'cara borrosa descartada' : 'caras borrosas descartadas'}</div>`;
+
+				const groupActions = document.createElement('div');
+				groupActions.className = 'blur-group__header-actions';
+
+				const applyGroupBtn = document.createElement('button');
+				applyGroupBtn.type = 'button';
+				applyGroupBtn.className = 'btn-sm btn-primary';
+				applyGroupBtn.textContent = `Marcar todas para ${p.name || p.id} (${faces.length})`;
+				applyGroupBtn.addEventListener('click', () => {
+					for (const f of faces) {
+						if (!pendingTriage.has(f.faceKey)) {
+							pendingTriage.set(f.faceKey, { type: 'apply', targetAnchorKey: p.anchorKey });
+						}
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+
+				const discardGroupBtn = document.createElement('button');
+				discardGroupBtn.type = 'button';
+				discardGroupBtn.className = 'btn-sm btn-danger';
+				discardGroupBtn.textContent = `Marcar grupo para descartar (${faces.length})`;
+				discardGroupBtn.addEventListener('click', () => {
+					for (const f of faces) {
+						pendingTriage.set(f.faceKey, { type: 'discard' });
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+
+				groupActions.append(applyGroupBtn, discardGroupBtn);
+				header.append(av, info, groupActions);
+
+				const grid = document.createElement('div');
+				grid.className = 'faces-grid';
+				for (const f of faces) {
+					grid.appendChild(createBlurredFaceCard(f, personByAnchor));
+				}
+
+				section.append(header, grid);
+				wrap.appendChild(section);
+			}
+
+			if (unmatched.length > 0) {
+				const section = document.createElement('section');
+				section.className = 'blur-group';
+				const header = document.createElement('div');
+				header.className = 'blur-group__header';
+				header.innerHTML = `<div><h3 class="blur-group__title">Sin persona clara</h3><div class="blur-group__meta">${unmatched.length} caras muy borrosas de fondo (mostrando hasta 80)</div></div>`;
+
+				const groupActions = document.createElement('div');
+				groupActions.className = 'blur-group__header-actions';
+				const discardUnmatchedBtn = document.createElement('button');
+				discardUnmatchedBtn.type = 'button';
+				discardUnmatchedBtn.className = 'btn-sm btn-danger';
+				discardUnmatchedBtn.textContent = `Marcar todas para descartar (${unmatched.length})`;
+				discardUnmatchedBtn.addEventListener('click', () => {
+					for (const f of unmatched) {
+						pendingTriage.set(f.faceKey, { type: 'discard' });
+					}
+					updateTriageBar();
+					renderBlurredTab();
+				});
+				groupActions.appendChild(discardUnmatchedBtn);
+				header.appendChild(groupActions);
+
+				const grid = document.createElement('div');
+				grid.className = 'faces-grid';
+				for (const f of unmatched.slice(0, 80)) {
+					grid.appendChild(createBlurredFaceCard(f, personByAnchor));
+				}
+				section.append(header, grid);
+				wrap.appendChild(section);
+			}
+
+			root.replaceChildren(wrap);
+		}
+
+		function renderAll() {
+			if (!state) return;
+			updateHeader();
+			if (activeTab === 'suggestions') renderSuggestions();
+			else if (activeTab === 'people') renderPeopleGrid(false);
+			else if (activeTab === 'hidden') renderPeopleGrid(true);
+			else renderBlurredTab();
+		}
+
+		// Event listeners
+		for (const tabBtn of document.querySelectorAll('[data-tab]')) {
+			tabBtn.addEventListener('click', () => {
+				activeTab = tabBtn.dataset.tab;
+				for (const b of document.querySelectorAll('[data-tab]')) {
+					b.classList.toggle('is-active', b === tabBtn);
+				}
+				renderAll();
+			});
+		}
+
+		searchInput.addEventListener('input', () => {
+			searchQuery = searchInput.value.trim();
+			if (activeTab === 'suggestions' && searchQuery) {
+				activeTab = 'people';
+				for (const b of document.querySelectorAll('[data-tab]')) {
+					b.classList.toggle('is-active', b.dataset.tab === 'people');
+				}
+			}
+			renderAll();
+		});
+
+		function setShowFaceBox(val) {
+			showFaceBox = Boolean(val);
+			toggleFaceBoxEl.checked = showFaceBox;
+			inspToggleFaceBox.checked = showFaceBox;
+			if (activeTab === 'blurred') renderBlurredTab();
+			if (inspectorDialog.open && inspectedAnchor) {
+				const p = findPersonByAnchor(inspectedAnchor);
+				if (p) renderInspector(p);
+			}
+		}
+
+		toggleFaceBoxEl.addEventListener('change', () => setShowFaceBox(toggleFaceBoxEl.checked));
+		inspToggleFaceBox.addEventListener('change', () => setShowFaceBox(inspToggleFaceBox.checked));
+
+		undoBtn.addEventListener('click', async () => {
+			await apiCall('/api/undo', {});
+			showToast('Última acción deshecha');
+		});
+
+		document.addEventListener('keydown', (e) => {
+			if (isBusy) return;
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+				if (document.activeElement?.tagName === 'INPUT') return;
+				if (state?.canUndo) {
+					e.preventDefault();
+					undoBtn.click();
+				}
+			}
+		});
+
+		bulkMergeBtn.addEventListener('click', async () => {
+			const keys = Array.from(selectedAnchors);
+			if (keys.length < 2) return;
+			selectedAnchors.clear();
+			await apiCall('/api/merge', { anchorKeys: keys });
+			showToast(`Fusionadas ${keys.length} personas`);
+		});
+
+		bulkHideBtn.addEventListener('click', async () => {
+			const keys = Array.from(selectedAnchors);
+			if (keys.length === 0) return;
+			selectedAnchors.clear();
+			await apiCall('/api/hide', { anchorKeys: keys });
+			showToast(`Ocultadas ${keys.length} personas`);
+		});
+
+		bulkClearBtn.addEventListener('click', () => {
+			selectedAnchors.clear();
+			renderAll();
+		});
+
+		triageClearBtn.addEventListener('click', () => {
+			for (const fk of pendingTriage.keys()) {
+				manuallySkipped.add(fk);
+			}
+			pendingTriage.clear();
+			updateTriageBar();
+			renderBlurredTab();
+		});
+
+		triageCommitBtn.addEventListener('click', async () => {
+			const apply = [];
+			const discard = [];
+			for (const [faceKey, action] of pendingTriage.entries()) {
+				if (action.type === 'apply') {
+					apply.push({ faceKey, targetAnchorKey: action.targetAnchorKey });
+				} else if (action.type === 'discard') {
+					discard.push(faceKey);
+				}
+			}
+			if (apply.length === 0 && discard.length === 0) return;
+			pendingTriage.clear();
+			manuallySkipped.clear();
+			updateTriageBar();
+			await apiCall('/api/commit-blurred-triage', { apply, discard });
+			showToast(`Guardado: ${apply.length} aplicadas · ${discard.length} descartadas`);
+		});
+
+		inspCloseBtn.addEventListener('click', () => { inspectorDialog.close(); inspectedAnchor = null; });
+		inspectorDialog.addEventListener('click', (e) => {
+			if (e.target === inspectorDialog) { inspectorDialog.close(); inspectedAnchor = null; }
+		});
+		inspMergeBtn.addEventListener('click', () => {
+			const p = findPersonByAnchor(inspectedAnchor);
+			if (!p) return;
+			openMovePicker(p.anchorKey, p.anchorKey, 'merge-cluster', `Fusionar todo ${labelOf(p)} (${p.count} fotos) con…`);
+		});
+		namesClearBtn.addEventListener('click', () => {
+			pendingNames.clear();
+			updateNamesBar();
+			renderPeopleGrid(false);
+		});
+		namesCommitBtn.addEventListener('click', async () => {
+			const items = Array.from(pendingNames.entries()).map(([anchorKey, name]) => ({ anchorKey, name }));
+			if (items.length === 0) return;
+			pendingNames.clear();
+			updateNamesBar();
+			await apiCall('/api/rename-batch', { items });
+			showToast(`Guardados ${items.length} ${items.length === 1 ? 'nombre' : 'nombres'}`);
+		});
+		inspToggleView.addEventListener('click', () => {
+			showCropOnly = !showCropOnly;
+			const p = findPersonByAnchor(inspectedAnchor);
+			if (p) renderInspector(p);
+		});
+		inspSaveName.addEventListener('click', async () => {
+			if (!inspectedAnchor) return;
+			await apiCall('/api/rename', { anchorKey: inspectedAnchor, name: inspNameInput.value });
+			showToast('Nombre guardado');
+		});
+		inspHideBtn.addEventListener('click', async () => {
+			const p = findPersonByAnchor(inspectedAnchor);
+			if (!p) return;
+			const wasHidden = p.isHidden;
+			if (wasHidden) {
+				await apiCall('/api/unhide', { anchorKey: p.anchorKey });
+				showToast('Persona restaurada');
+			} else {
+				await apiCall('/api/hide', { anchorKey: p.anchorKey });
+				showToast('Persona ocultada');
+			}
+			if (inspectorDialog.open) {
+				inspectorDialog.close();
+				inspectedAnchor = null;
+			}
+		});
+
+		pickerCloseBtn.addEventListener('click', () => pickerDialog.close());
+		pickerSearch.addEventListener('input', () => renderPicker(pendingPickerExcludeAnchor));
+
+		// Initial load
+		apiCall('/api/state');
+	</script>
+</body>
+</html>
