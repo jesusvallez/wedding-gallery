@@ -6,6 +6,11 @@ strictDepBuilds: true
 savePrefix: ''
 
 # Only allow build/lifecycle scripts for explicitly approved packages
+onlyBuiltDependencies:
+  - esbuild
+  - onnxruntime-node
+  - sharp
 allowBuilds:
   esbuild: true
+  onnxruntime-node: true
   sharp: true

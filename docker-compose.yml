@@ -9,6 +9,7 @@ services:
       args:
         GALLERY_TITLE: ${GALLERY_TITLE:-Wedding Gallery}
         GALLERY_DATE: ${GALLERY_DATE:-}
+        ENABLE_FACE_CLUSTERING: ${ENABLE_FACE_CLUSTERING:-true}
     image: wedding-gallery:latest
     restart: unless-stopped
     ports:

@@ -10,6 +10,8 @@ node_modules/
 assets/
 public/photos/
 src/data/gallery.json
+src/data/faces.json
+.cache/
 
 # Page audit / QA artifacts
 .page-audit/
