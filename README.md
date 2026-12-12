@@ -1,6 +1,6 @@
 # Wedding Gallery
 
-An editorial wedding photo gallery built with **Astro 7.5**. Designed with a minimalist museum-catalog aesthetic, continuous multi-chapter browsing, adaptive desktop/mobile navigation, and a full-screen white lightbox.
+An editorial wedding photo gallery built with **Astro 7**. Designed with a minimalist museum-catalog aesthetic, continuous multi-chapter browsing, adaptive desktop/mobile navigation, and a full-screen white lightbox.
 
 ## Preview
 
