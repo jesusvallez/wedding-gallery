@@ -26,6 +26,14 @@ export interface PhotoItem {
 	orientation: 'landscape' | 'portrait';
 }
 
+export interface PersonCluster {
+	id: string;
+	avatarSrc: string;
+	count: number;
+	photoIds: string[];
+	name?: string;
+}
+
 export interface GalleryManifest {
 	title: string;
 	dateISO: string;
@@ -34,4 +42,5 @@ export interface GalleryManifest {
 	hero: HeroPhoto | null;
 	scenes: SceneMeta[];
 	photos: PhotoItem[];
+	people: PersonCluster[];
 }

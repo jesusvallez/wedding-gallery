@@ -7,10 +7,12 @@ interface Props {
 	dateLabel: string;
 	scenes: SceneMeta[];
 	initialScene: string;
+	peopleCount: number;
 }
 
-const { title, dateISO, dateLabel, scenes, initialScene } = Astro.props;
+const { title, dateISO, dateLabel, scenes, initialScene, peopleCount } = Astro.props;
 const activeSceneObj = scenes.find((s) => s.slug === initialScene) ?? scenes[0];
+const hasPeople = peopleCount > 0;
 ---
 
 <nav
@@ -47,6 +49,26 @@ const activeSceneObj = scenes.find((s) => s.slug === initialScene) ?? scenes[0];
 				}
 			</div>
 
+			{
+				hasPeople && (
+					<button
+						type="button"
+						class="people-trigger people-trigger--desktop"
+						aria-haspopup="dialog"
+						aria-controls="people-sheet"
+						data-open-people-sheet
+						data-active="false"
+					>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+							<circle cx="12" cy="7" r="4"></circle>
+						</svg>
+						<span>Personas</span>
+						<span class="people-trigger__badge" data-people-badge hidden>0</span>
+					</button>
+				)
+			}
+
 			<div class="mobile-nav-bar">
 				<button
 					type="button"
@@ -61,6 +83,25 @@ const activeSceneObj = scenes.find((s) => s.slug === initialScene) ?? scenes[0];
 					</svg>
 				</button>
 				<span class="mobile-current-chapter" data-mobile-current-chapter>{activeSceneObj?.title}</span>
+				{
+					hasPeople && (
+						<button
+							type="button"
+							class="people-trigger people-trigger--mobile"
+							aria-haspopup="dialog"
+							aria-controls="people-sheet"
+							data-open-people-sheet
+							data-active="false"
+						>
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+								<circle cx="12" cy="7" r="4"></circle>
+							</svg>
+							<span>Personas</span>
+							<span class="people-trigger__badge" data-people-badge hidden>0</span>
+						</button>
+					)
+				}
 			</div>
 		</div>
 	</div>
@@ -79,6 +120,25 @@ const activeSceneObj = scenes.find((s) => s.slug === initialScene) ?? scenes[0];
 			<polyline points="6 9 12 15 18 9"></polyline>
 		</svg>
 	</button>
+	{
+		hasPeople && (
+			<button
+				type="button"
+				class="mobile-floating-pill mobile-floating-pill--people"
+				aria-haspopup="dialog"
+				aria-controls="people-sheet"
+				data-open-people-sheet
+				data-active="false"
+			>
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+					<circle cx="12" cy="7" r="4"></circle>
+				</svg>
+				<span>Personas</span>
+				<span class="people-trigger__badge" data-people-badge hidden>0</span>
+			</button>
+		)
+	}
 </div>
 
 <dialog

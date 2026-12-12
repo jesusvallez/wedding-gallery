@@ -4,6 +4,7 @@ import Hero from '../components/Hero.astro';
 import StickyNav from '../components/StickyNav.astro';
 import SceneGallery from '../components/SceneGallery.astro';
 import Lightbox from '../components/Lightbox.astro';
+import PeopleSheet from '../components/PeopleSheet.astro';
 import { getGalleryConfig } from '../lib/gallery-config';
 import { loadGalleryManifest } from '../lib/load-gallery';
 
@@ -33,9 +34,14 @@ const initialScene = manifest.scenes[0];
 					dateLabel={manifest.dateLabel}
 					scenes={manifest.scenes}
 					initialScene={initialScene.slug}
+					peopleCount={manifest.people.length}
 				/>
 
-				<SceneGallery scenes={manifest.scenes} photos={manifest.photos} />
+				<SceneGallery
+					scenes={manifest.scenes}
+					photos={manifest.photos}
+					people={manifest.people}
+				/>
 
 				<footer class="site-footer">
 					<div class="container site-footer__inner">
@@ -53,6 +59,12 @@ const initialScene = manifest.scenes[0];
 				</footer>
 
 				<Lightbox />
+
+				{
+					manifest.people.length > 0 && (
+						<PeopleSheet people={manifest.people} totalPhotos={manifest.totalPhotos} />
+					)
+				}
 
 				<script>
 					import '../scripts/gallery-client.ts';

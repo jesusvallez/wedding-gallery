@@ -1,12 +1,13 @@
 ---
-import type { PhotoItem, SceneMeta } from '../types/gallery';
+import type { PersonCluster, PhotoItem, SceneMeta } from '../types/gallery';
 
 interface Props {
 	scenes: SceneMeta[];
 	photos: PhotoItem[];
+	people: PersonCluster[];
 }
 
-const { scenes, photos } = Astro.props;
+const { scenes, photos, people } = Astro.props;
 
 const photosByScene = new Map<string, PhotoItem[]>();
 for (const scene of scenes) {
@@ -48,10 +49,26 @@ function distributeIntoColumns(
 const clientPayload = JSON.stringify({
 	scenes,
 	photos,
+	people,
 });
 ---
 
 <main id="galeria" class="gallery-section">
+	<div class="container">
+		<div class="filter-bar" data-filter-bar hidden role="region" aria-label="Filtro activo por personas">
+			<div class="filter-bar__selected" data-filter-avatars></div>
+			<p class="filter-bar__summary" data-filter-summary></p>
+			<div class="filter-bar__actions">
+				<button type="button" class="filter-bar__btn" data-open-people-sheet>
+					Cambiar
+				</button>
+				<button type="button" class="filter-bar__btn filter-bar__btn--primary" data-filter-clear>
+					Ver todas
+				</button>
+			</div>
+		</div>
+	</div>
+
 	<div class="container gallery-chapters">
 		{
 			scenes.map((scene, sceneIndex) => {

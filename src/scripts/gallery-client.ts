@@ -1,8 +1,9 @@
-import type { PhotoItem, SceneMeta } from '../types/gallery';
+import type { PersonCluster, PhotoItem, SceneMeta } from '../types/gallery';
 
 interface ClientPayload {
 	scenes: SceneMeta[];
 	photos: PhotoItem[];
+	people?: PersonCluster[];
 }
 
 const BATCH_SIZE = 30;
@@ -67,22 +68,38 @@ function getShortestColumnIndex(heights: number[]): number {
 	return shortest;
 }
 
+function formatPhotoCount(count: number): string {
+	return `${count} ${count === 1 ? 'fotografía' : 'fotografías'}`;
+}
+
 function initGallery() {
 	document.documentElement.classList.add('js');
 	const dataEl = document.getElementById('gallery-data');
 	if (!dataEl?.textContent) return;
 
-	const { scenes, photos } = JSON.parse(dataEl.textContent) as ClientPayload;
+	const payload = JSON.parse(dataEl.textContent) as ClientPayload;
+	const { scenes, photos } = payload;
+	const people = payload.people ?? [];
 	if (!scenes.length) return;
 
 	const sceneMap = new Map<string, SceneMeta>(scenes.map((s) => [s.slug, s]));
-	const photosByScene = new Map<string, PhotoItem[]>();
+	const allPhotosByScene = new Map<string, PhotoItem[]>();
 	for (const scene of scenes) {
-		photosByScene.set(scene.slug, []);
+		allPhotosByScene.set(scene.slug, []);
 	}
 	for (const photo of photos) {
-		photosByScene.get(photo.scene)?.push(photo);
+		allPhotosByScene.get(photo.scene)?.push(photo);
 	}
+
+	const personById = new Map<string, PersonCluster>(people.map((p) => [p.id, p]));
+	const personPhotoSets = new Map<string, Set<string>>(
+		people.map((p) => [p.id, new Set(p.photoIds)])
+	);
+
+	// Active filtered state (defaults to full gallery)
+	const selectedPersonIds = new Set<string>();
+	let activePhotos: PhotoItem[] = photos;
+	let activePhotosByScene = new Map<string, PhotoItem[]>(allPhotosByScene);
 
 	const heroEl = document.querySelector<HTMLElement>('[data-hero]');
 	const stickyNav = document.querySelector<HTMLElement>('[data-sticky-nav]');
@@ -94,7 +111,24 @@ function initGallery() {
 	const openSheetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-open-chapter-sheet]'));
 	const closeSheetBtn = document.querySelector<HTMLButtonElement>('[data-close-chapter-sheet]');
 	const chapters = Array.from(document.querySelectorAll<HTMLElement>('[data-scene-chapter]'));
+	const chapterBySlug = new Map<string, HTMLElement>(
+		chapters.map((el) => [el.dataset.sceneChapter ?? '', el])
+	);
 	const galleryMain = document.getElementById('galeria');
+
+	// People filter UI elements
+	const peopleSheet = document.querySelector<HTMLDialogElement>('[data-people-sheet]');
+	const openPeopleButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-open-people-sheet]'));
+	const closePeopleBtn = document.querySelector<HTMLButtonElement>('[data-close-people-sheet]');
+	const peopleClearBtn = document.querySelector<HTMLButtonElement>('[data-people-clear]');
+	const peopleApplyBtn = document.querySelector<HTMLButtonElement>('[data-people-apply]');
+	const peopleSubtitle = document.querySelector<HTMLElement>('[data-people-subtitle]');
+	const peopleBadges = Array.from(document.querySelectorAll<HTMLElement>('[data-people-badge]'));
+	const personCards = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-person-id]'));
+	const filterBar = document.querySelector<HTMLElement>('[data-filter-bar]');
+	const filterAvatars = document.querySelector<HTMLElement>('[data-filter-avatars]');
+	const filterSummary = document.querySelector<HTMLElement>('[data-filter-summary]');
+	const filterClearBtn = document.querySelector<HTMLButtonElement>('[data-filter-clear]');
 
 	const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
 	const lbMedia = document.querySelector<HTMLElement>('[data-lightbox-media]');
@@ -112,7 +146,7 @@ function initGallery() {
 	let isJumping = false;
 	let jumpTimer: number | undefined;
 
-	// Compact sticky nav via GPU transform (zero layout reflow / zero flicker) + mobile floating "Ir a" pill
+	// Compact sticky nav via GPU transform (zero layout reflow / zero flicker) + mobile floating pill
 	let lastScrollY = window.scrollY;
 	let isPastHero = false;
 
@@ -226,7 +260,7 @@ function initGallery() {
 			(entries) => {
 				if (isJumping) return;
 				const visible = entries
-					.filter((e) => e.isIntersecting)
+					.filter((e) => e.isIntersecting && !(e.target as HTMLElement).hidden)
 					.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
 				const topChapter = visible[0]?.target as HTMLElement | undefined;
 				const slug = topChapter?.dataset.sceneChapter;
@@ -241,10 +275,10 @@ function initGallery() {
 		}
 	}
 
-	// Reliable jump navigation: jump cleanly without triggering intermediate chapter expansion
+	// Reliable jump navigation
 	function jumpToChapter(slug: string) {
 		const target = document.getElementById(slug);
-		if (!target) return;
+		if (!target || target.hidden) return;
 
 		isJumping = true;
 		window.clearTimeout(jumpTimer);
@@ -264,7 +298,7 @@ function initGallery() {
 		scrollToTarget();
 
 		if (window.location.hash !== `#${slug}`) {
-			window.history.replaceState({}, '', `#${slug}`);
+			window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}#${slug}`);
 		}
 
 		requestAnimationFrame(() => {
@@ -285,7 +319,7 @@ function initGallery() {
 		});
 	}
 
-	// True shortest-column masonry + progressive loading across 1,065 photos
+	// True shortest-column masonry + progressive loading
 	const masonryMediaQuery = window.matchMedia(MASONRY_BREAKPOINT);
 	const masonryByScene = new Map<string, SceneMasonryState>();
 
@@ -369,15 +403,51 @@ function initGallery() {
 		}
 	});
 
+	const sentinelObserver = new IntersectionObserver(
+		(entries) => {
+			if (isJumping) return;
+			for (const entry of entries) {
+				if (!entry.isIntersecting) continue;
+				const slug = (entry.target as HTMLElement).dataset.sceneSentinel;
+				if (slug) {
+					appendBatchForScene(slug);
+				}
+			}
+		},
+		{ rootMargin: '900px 0px' }
+	);
+
+	function ensureSentinel(slug: string, needed: boolean) {
+		const chapter = chapterBySlug.get(slug);
+		if (!chapter) return;
+		let sentinel = chapter.querySelector<HTMLElement>(`[data-scene-sentinel="${slug}"]`);
+
+		if (!needed) {
+			if (sentinel) {
+				sentinelObserver.unobserve(sentinel);
+				sentinel.remove();
+			}
+			return;
+		}
+
+		if (!sentinel) {
+			sentinel = document.createElement('div');
+			sentinel.className = 'scene-sentinel';
+			sentinel.dataset.sceneSentinel = slug;
+			sentinel.setAttribute('aria-hidden', 'true');
+			chapter.appendChild(sentinel);
+			sentinelObserver.observe(sentinel);
+		}
+	}
+
 	function appendBatchForScene(slug: string) {
 		const state = masonryByScene.get(slug);
-		const scenePhotos = photosByScene.get(slug) ?? [];
+		const scenePhotos = activePhotosByScene.get(slug) ?? [];
 		const sceneTitle = sceneMap.get(slug)?.title ?? '';
 		const current = state?.renderedCount ?? 0;
 
 		if (!state || current >= scenePhotos.length) {
-			const sentinel = document.querySelector<HTMLElement>(`[data-scene-sentinel="${slug}"]`);
-			sentinel?.remove();
+			ensureSentinel(slug, false);
 			return;
 		}
 
@@ -405,42 +475,326 @@ function initGallery() {
 		state.renderedCount = end;
 
 		if (end >= scenePhotos.length) {
-			const sentinel = document.querySelector<HTMLElement>(`[data-scene-sentinel="${slug}"]`);
-			sentinel?.remove();
+			ensureSentinel(slug, false);
 		}
 	}
 
-	const sentinels = Array.from(document.querySelectorAll<HTMLElement>('[data-scene-sentinel]'));
-	if (sentinels.length) {
-		const sentinelObserver = new IntersectionObserver(
-			(entries) => {
-				if (isJumping) return;
-				for (const entry of entries) {
-					if (!entry.isIntersecting) continue;
-					const slug = (entry.target as HTMLElement).dataset.sceneSentinel;
-					if (slug) {
-						appendBatchForScene(slug);
-					}
-				}
-			},
-			{ rootMargin: '900px 0px' }
-		);
-		for (const sentinel of sentinels) {
-			sentinelObserver.observe(sentinel);
+	function resetSceneMasonry(slug: string, scenePhotos: PhotoItem[], initialLimit: number) {
+		const state = masonryByScene.get(slug);
+		if (!state) return;
+
+		const colCount = getColumnCount(masonryMediaQuery);
+		const cols: HTMLElement[] = [];
+		const fragments: DocumentFragment[] = [];
+		const heights = new Array<number>(colCount).fill(0);
+
+		for (let c = 0; c < colCount; c++) {
+			const col = document.createElement('div');
+			col.className = 'mosaic-col';
+			col.dataset.mosaicCol = '';
+			cols.push(col);
+			fragments.push(document.createDocumentFragment());
 		}
+
+		const sceneTitle = sceneMap.get(slug)?.title ?? '';
+		const gapRatio = getGapRatio(state.grid, colCount);
+		const count = Math.min(initialLimit, scenePhotos.length);
+
+		for (let i = 0; i < count; i++) {
+			const photo = scenePhotos[i];
+			const tile = createTileElement(photo, i, sceneTitle);
+			const shortest = getShortestColumnIndex(heights);
+			const ratio = photo.width > 0 ? photo.height / photo.width : 1;
+			fragments[shortest].appendChild(tile);
+			heights[shortest] += ratio + gapRatio;
+		}
+
+		for (let c = 0; c < colCount; c++) {
+			cols[c].appendChild(fragments[c]);
+		}
+
+		state.grid.dataset.cols = String(colCount);
+		state.grid.replaceChildren(...cols);
+		state.cols = cols;
+		state.heights = heights;
+		state.colCount = colCount;
+		state.renderedCount = count;
+
+		ensureSentinel(slug, count < scenePhotos.length);
 	}
 
-	// Lightbox across the entire continuous wedding gallery
-	function syncUrl(photoNum: number | null) {
+	for (const sentinel of document.querySelectorAll<HTMLElement>('[data-scene-sentinel]')) {
+		sentinelObserver.observe(sentinel);
+	}
+
+	// People filtering (in-memory intersection across static face clusters)
+	function syncUrlParams(photoNum?: number | null) {
 		const url = new URL(window.location.href);
-		if (photoNum != null) {
-			url.searchParams.set('photo', String(photoNum));
+		if (photoNum !== undefined) {
+			if (photoNum != null) {
+				url.searchParams.set('photo', String(photoNum));
+			} else {
+				url.searchParams.delete('photo');
+			}
+		}
+		if (selectedPersonIds.size > 0) {
+			url.searchParams.set('people', Array.from(selectedPersonIds).join(','));
 		} else {
-			url.searchParams.delete('photo');
+			url.searchParams.delete('people');
 		}
 		window.history.replaceState({}, '', url);
 	}
 
+	function computeMatchingPhotoIds(ids: Set<string>): Set<string> | null {
+		if (ids.size === 0) return null;
+		const sets: Set<string>[] = [];
+		for (const id of ids) {
+			const s = personPhotoSets.get(id);
+			if (!s) return new Set();
+			sets.push(s);
+		}
+		sets.sort((a, b) => a.size - b.size);
+		const [smallest, ...rest] = sets;
+		const intersection = new Set<string>();
+		for (const photoId of smallest) {
+			if (rest.every((s) => s.has(photoId))) {
+				intersection.add(photoId);
+			}
+		}
+		return intersection;
+	}
+
+	function updatePeopleSheetUI() {
+		if (!people.length) return;
+		const matchedIds = computeMatchingPhotoIds(selectedPersonIds);
+		const matchCount = matchedIds ? matchedIds.size : photos.length;
+
+		for (const card of personCards) {
+			const pid = card.dataset.personId;
+			if (!pid) continue;
+			const person = personById.get(pid);
+			const countEl = card.querySelector<HTMLElement>('[data-person-count]');
+			const isSelected = selectedPersonIds.has(pid);
+
+			card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+			if (!matchedIds || isSelected) {
+				card.disabled = false;
+				if (countEl && person) {
+					countEl.textContent = String(person.count);
+				}
+			} else {
+				const pSet = personPhotoSets.get(pid);
+				let overlap = 0;
+				if (pSet) {
+					for (const photoId of matchedIds) {
+						if (pSet.has(photoId)) overlap++;
+					}
+				}
+				card.disabled = overlap === 0;
+				if (countEl) {
+					countEl.textContent = String(overlap);
+				}
+			}
+		}
+
+		if (peopleClearBtn) {
+			peopleClearBtn.hidden = selectedPersonIds.size === 0;
+		}
+		if (peopleSubtitle) {
+			if (selectedPersonIds.size === 0) {
+				peopleSubtitle.textContent = 'Selecciona una o varias caras para filtrar la galería';
+			} else {
+				const pLabel = selectedPersonIds.size === 1 ? '1 persona' : `${selectedPersonIds.size} personas`;
+				peopleSubtitle.textContent = `${pLabel} · ${formatPhotoCount(matchCount)} en común`;
+			}
+		}
+		if (peopleApplyBtn) {
+			peopleApplyBtn.textContent = `Ver ${formatPhotoCount(matchCount)}`;
+		}
+	}
+
+	function renderFilterBar() {
+		if (!filterBar) return;
+		const count = selectedPersonIds.size;
+		filterBar.hidden = count === 0;
+
+		for (const btn of openPeopleButtons) {
+			btn.dataset.active = count > 0 ? 'true' : 'false';
+		}
+		for (const badge of peopleBadges) {
+			badge.hidden = count === 0;
+			badge.textContent = String(count);
+		}
+
+		if (count === 0) return;
+
+		if (filterAvatars) {
+			const frag = document.createDocumentFragment();
+			for (const pid of selectedPersonIds) {
+				const person = personById.get(pid);
+				if (!person) continue;
+				const chip = document.createElement('button');
+				chip.type = 'button';
+				chip.className = 'filter-bar__chip';
+				chip.setAttribute('aria-label', `Quitar filtro de ${person.name || 'persona'}`);
+				chip.addEventListener('click', () => {
+					selectedPersonIds.delete(pid);
+					applyPeopleFilter();
+				});
+
+				const img = document.createElement('img');
+				img.className = 'filter-bar__avatar';
+				img.src = person.avatarSrc;
+				img.alt = '';
+				img.width = 40;
+				img.height = 40;
+
+				const removeIcon = document.createElement('span');
+				removeIcon.className = 'filter-bar__chip-x';
+				removeIcon.setAttribute('aria-hidden', 'true');
+				removeIcon.textContent = '×';
+
+				chip.append(img);
+				if (person.name) {
+					const nameSpan = document.createElement('span');
+					nameSpan.className = 'filter-bar__chip-name';
+					nameSpan.textContent = person.name;
+					chip.append(nameSpan);
+				}
+				chip.append(removeIcon);
+				frag.appendChild(chip);
+			}
+			filterAvatars.replaceChildren(frag);
+		}
+
+		if (filterSummary) {
+			filterSummary.textContent = `Mostrando ${formatPhotoCount(activePhotos.length)}`;
+		}
+	}
+
+	function applyPeopleFilter({ scrollToGallery = false } = {}) {
+		const matchedIds = computeMatchingPhotoIds(selectedPersonIds);
+		activePhotos = matchedIds ? photos.filter((p) => matchedIds.has(p.id)) : photos;
+
+		const nextByScene = new Map<string, PhotoItem[]>();
+		for (const scene of scenes) {
+			nextByScene.set(scene.slug, []);
+		}
+		for (const photo of activePhotos) {
+			nextByScene.get(photo.scene)?.push(photo);
+		}
+		activePhotosByScene = nextByScene;
+
+		let firstVisibleSlug: string | null = null;
+		const isFiltered = selectedPersonIds.size > 0;
+
+		for (let i = 0; i < scenes.length; i++) {
+			const scene = scenes[i];
+			const scenePhotos = activePhotosByScene.get(scene.slug) ?? [];
+			const chapter = chapterBySlug.get(scene.slug);
+			const isEmpty = scenePhotos.length === 0;
+
+			if (!isEmpty && !firstVisibleSlug) {
+				firstVisibleSlug = scene.slug;
+			}
+
+			if (chapter) {
+				chapter.hidden = isEmpty;
+				const metaEl = chapter.querySelector<HTMLElement>('.scene-banner__meta');
+				if (metaEl) {
+					metaEl.textContent = formatPhotoCount(scenePhotos.length);
+				}
+			}
+
+			// Update desktop tab & mobile sheet entry visibility and counts
+			for (const link of navLinks) {
+				if (link.dataset.sceneLink !== scene.slug) continue;
+				link.hidden = isEmpty;
+				const countEl = link.querySelector<HTMLElement>('.scene-tab__count');
+				if (countEl) countEl.textContent = String(scenePhotos.length);
+			}
+			for (const link of sheetLinks) {
+				if (link.dataset.sheetLink !== scene.slug) continue;
+				const li = link.closest('li');
+				if (li) li.hidden = isEmpty;
+				const countEl = link.querySelector<HTMLElement>('.scene-tab__count');
+				if (countEl) countEl.textContent = String(scenePhotos.length);
+			}
+
+			if (!isEmpty) {
+				const initialLimit = isFiltered ? BATCH_SIZE : i === 0 ? 18 : 6;
+				resetSceneMasonry(scene.slug, scenePhotos, initialLimit);
+			} else {
+				ensureSentinel(scene.slug, false);
+			}
+		}
+
+		if (firstVisibleSlug) {
+			setActiveNav(firstVisibleSlug);
+		}
+
+		updatePeopleSheetUI();
+		renderFilterBar();
+		syncUrlParams();
+
+		if (scrollToGallery && galleryMain) {
+			const visibleNavBottom = stickyNav ? Math.max(0, stickyNav.getBoundingClientRect().bottom) : 72;
+			const targetTop = galleryMain.getBoundingClientRect().top + window.scrollY - Math.max(64, visibleNavBottom) - 12;
+			window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+		}
+	}
+
+	// People dialog interactions
+	for (const btn of openPeopleButtons) {
+		btn.addEventListener('click', () => {
+			if (peopleSheet && !peopleSheet.open) {
+				updatePeopleSheetUI();
+				peopleSheet.showModal();
+				peopleSheet.focus({ preventScroll: true });
+			}
+		});
+	}
+
+	closePeopleBtn?.addEventListener('click', () => {
+		if (peopleSheet?.open) peopleSheet.close();
+	});
+
+	peopleSheet?.addEventListener('click', (event) => {
+		if (event.target === peopleSheet) {
+			peopleSheet.close();
+		}
+	});
+
+	for (const card of personCards) {
+		card.addEventListener('click', () => {
+			const pid = card.dataset.personId;
+			if (!pid) return;
+			if (selectedPersonIds.has(pid)) {
+				selectedPersonIds.delete(pid);
+			} else {
+				selectedPersonIds.add(pid);
+			}
+			updatePeopleSheetUI();
+		});
+	}
+
+	peopleClearBtn?.addEventListener('click', () => {
+		selectedPersonIds.clear();
+		updatePeopleSheetUI();
+	});
+
+	peopleApplyBtn?.addEventListener('click', () => {
+		if (peopleSheet?.open) peopleSheet.close();
+		applyPeopleFilter({ scrollToGallery: true });
+	});
+
+	filterClearBtn?.addEventListener('click', () => {
+		selectedPersonIds.clear();
+		applyPeopleFilter({ scrollToGallery: false });
+	});
+
+	// Lightbox across the active (full or filtered) gallery
 	const loadedFullUrls = new Set<string>();
 	let lightboxRenderToken = 0;
 
@@ -455,11 +809,11 @@ function initGallery() {
 	}
 
 	function renderLightboxPhoto(index: number) {
-		if (!photos.length || !lbMedia) return;
-		const wrappedIndex = ((index % photos.length) + photos.length) % photos.length;
+		if (!activePhotos.length || !lbMedia) return;
+		const wrappedIndex = ((index % activePhotos.length) + activePhotos.length) % activePhotos.length;
 		activePhotoIndex = wrappedIndex;
 		const token = ++lightboxRenderToken;
-		const photo = photos[wrappedIndex];
+		const photo = activePhotos[wrappedIndex];
 		const sceneTitle = sceneMap.get(photo.scene)?.title ?? '';
 
 		let lbImg = lbMedia.querySelector<HTMLImageElement>('img.lightbox__img');
@@ -476,7 +830,6 @@ function initGallery() {
 		if (loadedFullUrls.has(photo.fullSrc)) {
 			lbImg.src = photo.fullSrc;
 		} else {
-			// Show grid thumbnail immediately so rapid taps feel instant, then upgrade to full resolution
 			lbImg.src = photo.gridSrc;
 			const fullImg = new Image();
 			fullImg.decoding = 'async';
@@ -500,16 +853,16 @@ function initGallery() {
 			lbCopied.textContent = '';
 		}
 
-		syncUrl(photo.num);
+		syncUrlParams(photo.num);
 
 		for (const offset of [1, -1, 2, -2]) {
-			const neighbor = photos[(wrappedIndex + offset + photos.length) % photos.length];
+			const neighbor = activePhotos[(wrappedIndex + offset + activePhotos.length) % activePhotos.length];
 			if (neighbor) preloadImage(neighbor.fullSrc);
 		}
 	}
 
 	function openLightboxByIndex(index: number) {
-		if (!dialog || index < 0 || index >= photos.length) return;
+		if (!dialog || index < 0 || index >= activePhotos.length) return;
 		renderLightboxPhoto(index);
 		if (!dialog.open) {
 			dialog.showModal();
@@ -527,7 +880,7 @@ function initGallery() {
 		const tile = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-photo-id]');
 		if (!tile) return;
 		const id = tile.dataset.photoId;
-		const index = photos.findIndex((p) => p.id === id);
+		const index = activePhotos.findIndex((p) => p.id === id);
 		if (index !== -1) {
 			openLightboxByIndex(index);
 		}
@@ -557,7 +910,7 @@ function initGallery() {
 	dialog?.addEventListener('close', () => {
 		activePhotoIndex = -1;
 		lbMedia?.replaceChildren();
-		syncUrl(null);
+		syncUrlParams(null);
 	});
 
 	dialog?.addEventListener('keydown', (event) => {
@@ -605,12 +958,25 @@ function initGallery() {
 		{ passive: true }
 	);
 
-	// Deep-link photo (?photo=...)
+	// Restore deep-linked people filter (?people=p-1,p-2) before deep-linked photo (?photo=...)
 	const params = new URLSearchParams(window.location.search);
+	const initialPeopleParam = params.get('people');
+	if (initialPeopleParam && people.length) {
+		for (const rawId of initialPeopleParam.split(',')) {
+			const id = rawId.trim();
+			if (personById.has(id)) {
+				selectedPersonIds.add(id);
+			}
+		}
+		if (selectedPersonIds.size > 0) {
+			applyPeopleFilter({ scrollToGallery: false });
+		}
+	}
+
 	const initialPhotoParam = params.get('photo');
 	if (initialPhotoParam) {
 		const targetNum = Number.parseInt(initialPhotoParam, 10);
-		const idx = photos.findIndex((p) => p.num === targetNum);
+		const idx = activePhotos.findIndex((p) => p.num === targetNum);
 		if (idx !== -1) {
 			openLightboxByIndex(idx);
 		}

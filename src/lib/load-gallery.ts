@@ -1,7 +1,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { GalleryManifest } from '../types/gallery';
+import type { GalleryManifest, PersonCluster } from '../types/gallery';
 import { getGalleryConfig } from './gallery-config';
+
+function loadPeopleClusters(root: string): PersonCluster[] {
+	const facesPath = path.join(root, 'src', 'data', 'faces.json');
+	if (!fs.existsSync(facesPath)) {
+		return [];
+	}
+
+	try {
+		const raw = fs.readFileSync(facesPath, 'utf8');
+		const parsed = JSON.parse(raw) as { people?: PersonCluster[] };
+		const people = Array.isArray(parsed.people) ? parsed.people : [];
+		if (people.length === 0) {
+			return [];
+		}
+
+		const sampleAvatar = path.join(root, 'public', people[0].avatarSrc.replace(/^\/+/, ''));
+		if (!fs.existsSync(sampleAvatar)) {
+			return [];
+		}
+
+		return people;
+	} catch {
+		return [];
+	}
+}
 
 export function loadGalleryManifest(): GalleryManifest {
 	const config = getGalleryConfig();
@@ -13,6 +38,7 @@ export function loadGalleryManifest(): GalleryManifest {
 		hero: null,
 		scenes: [],
 		photos: [],
+		people: [],
 	};
 
 	const root = process.cwd();
@@ -47,6 +73,7 @@ export function loadGalleryManifest(): GalleryManifest {
 						alt: `Fotografía de portada de ${config.title}`,
 					}
 				: null,
+			people: loadPeopleClusters(root),
 		};
 	} catch {
 		return emptyManifest;
